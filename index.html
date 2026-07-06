@@ -17,37 +17,34 @@
   <div id="grain"></div>
 
   <div id="hud">
-    <div id="hud-top">
-      <div class="hud-block panel">
-        <div class="label">Depth</div>
-        <div class="value" id="depthv">01</div>
+    <div id="hud-top" class="hud-strip panel">
+      <div class="hud-stat">
+        <span class="label">Depth</span>
+        <span class="value sm" id="depthv">01</span>
       </div>
-      <div class="hud-block center panel">
-        <div class="label" id="objective-label">Nodes</div>
+      <div class="hud-stat hud-objective">
         <div id="coresbox"></div>
-        <div id="corecount">0 / 0</div>
-        <div id="beacon-pill">Beacon active</div>
+        <span id="corecount">0/0</span>
+        <span id="beacon-pill" title="Extraction beacon active">Beacon</span>
       </div>
-      <div class="hud-block right panel">
-        <div class="label">Signal</div>
-        <div class="value" id="scorev">0</div>
+      <div class="hud-stat hud-end">
+        <span class="label">Signal</span>
+        <span class="value sm" id="scorev">0</span>
       </div>
     </div>
 
     <div id="danger-bar"><div id="danger-fill"></div></div>
 
-    <div id="hint" class="panel"></div>
+    <div id="hint"></div>
 
     <div id="exit-arrow" aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="none"><path d="M6 12h10M12 6l6 6-6 6" stroke="#b48cff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </div>
 
-    <div id="hud-bottom">
-      <div id="flare-panel" class="panel">
-        <div id="flaredots"></div>
-        <div id="flarelabel">Decoys · Click</div>
-      </div>
-      <div id="ping-panel" class="panel">
+    <div id="hud-bottom" class="hud-strip panel">
+      <div id="flaredots"></div>
+      <span id="flarelabel">Decoys</span>
+      <div id="ping-panel">
         <svg id="ping-svg" viewBox="0 0 40 40"><circle id="ping-track" cx="20" cy="20" r="18"/><circle id="ping-arc" cx="20" cy="20" r="18"/></svg>
         <div id="ping-icon"></div>
       </div>
@@ -146,7 +143,8 @@ const COL = {
   exit:   new THREE.Color(0xb48cff),
   flare:  new THREE.Color(0xffdc8c),
   white:  new THREE.Color(0xebf5fa),
-  wallBase: new THREE.Color(0x050d18),
+  wallBase: new THREE.Color(0x030810),
+  wallReveal: new THREE.Color(0x2a7a8f),
 };
 
 // ---------- audio (synthesized) ----------
@@ -380,13 +378,13 @@ document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x020409);
-scene.fog = new THREE.FogExp2(0x020409, 0.00135);
+scene.fog = new THREE.FogExp2(0x020409, 0.00085);
 
 const camera = new THREE.PerspectiveCamera(58, window.innerWidth/window.innerHeight, 5, 4000);
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.15, 0.55, 0.08);
+const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.38, 0.32, 0.42);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
@@ -455,23 +453,23 @@ const floorMat = new THREE.ShaderMaterial({
       float line = 1.0 - min(min(gf.x, gf.y), 1.0);
       // player lamp halo
       float dp = distance(p, uPlayer);
-      float lamp = exp(-dp / 62.0) * 0.75 * uLampOn;
+      float lamp = exp(-dp / 48.0) * 0.35 * uLampOn;
       vec3 col = vec3(0.0);
       float fill = 0.0;
       for (int i = 0; i < ${MAXP}; i++) {
         float r = uPings[i].z;
         if (r < 0.0) continue;
         float d = distance(p, uPings[i].xy);
-        float band = 1.0 - clamp(abs(d - r) / 26.0, 0.0, 1.0);
+        float band = 1.0 - clamp(abs(d - r) / 22.0, 0.0, 1.0);
         band = band * band * uPingA[i];
         col += uPingCol[i] * band;
         fill += band;
       }
       vec3 sonar = vec3(0.345, 0.902, 1.0);
-      vec3 outCol = sonar * (lamp * 0.5) * (0.25 + line * 0.75)
-                  + col * (0.35 + line * 0.85);
-      float alpha = clamp(lamp * 0.6 + fill, 0.0, 1.0);
-      gl_FragColor = vec4(outCol, alpha * 0.9);
+      vec3 outCol = sonar * (lamp * 0.35) * (0.15 + line * 0.55)
+                  + col * (0.22 + line * 0.45);
+      float alpha = clamp(lamp * 0.35 + fill * 0.55, 0.0, 0.75);
+      gl_FragColor = vec4(outCol, alpha * 0.55);
     }`,
 });
 const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(GW*TILE, GH*TILE), floorMat);
@@ -493,7 +491,7 @@ let wallMesh = null;
 function buildWalls() {
   if (wallMesh) { scene.remove(wallMesh); wallMesh.geometry.dispose(); wallMesh.material.dispose(); }
   const geo = new THREE.BoxGeometry(TILE, WALLH, TILE);
-  const mat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.85 });
   wallMesh = new THREE.InstancedMesh(geo, mat, wallTiles.length);
   const M = new THREE.Matrix4();
   for (let i = 0; i < wallTiles.length; i++) {
@@ -518,10 +516,10 @@ function updateWallColors() {
     let lamp = 0;
     if (lampOn) {
       const d = dist(player.x, player.y, (gx+0.5)*TILE, (gy+0.5)*TILE);
-      lamp = clamp(1 - d / 130, 0, 1) * 0.4;
+      lamp = clamp(1 - d / 100, 0, 1) * 0.12;
     }
     const b = Math.max(rv, lamp);
-    tmpColor.copy(COL.wallBase).lerp(COL.sonar, b * 0.92);
+    tmpColor.copy(COL.wallBase).lerp(COL.wallReveal, clamp(b * 0.75, 0, 0.85));
     wallMesh.setColorAt(i, tmpColor);
   }
   wallMesh.instanceColor.needsUpdate = true;
@@ -537,7 +535,7 @@ const playerGroup = new THREE.Group();
   body.rotation.x = Math.PI/2;   // point along +z, we rotate group
   body.scale.y = 0.75;
   playerGroup.add(body);
-  playerGroup.add(makeGlowSprite(0x58e6ff, 26, 0.3));
+  playerGroup.add(makeGlowSprite(0x58e6ff, 18, 0.15));
 }
 playerGroup.position.y = 11;
 scene.add(playerGroup);
@@ -560,7 +558,7 @@ function makeCore(x, y) {
   const mat = new THREE.MeshBasicMaterial({ color: 0xffc94d, transparent: true, opacity: 0 });
   const mesh = new THREE.Mesh(coreGeo, mat);
   g.add(mesh);
-  const glow = makeGlowSprite(0xffc94d, 60, 0);
+  const glow = makeGlowSprite(0xffc94d, 32, 0);
   g.add(glow);
   g.position.set(x, 13, y);
   scene.add(g);
@@ -589,7 +587,7 @@ function makeHunter(x, y, depthNum) {
   const g = new THREE.Group();
   const mesh = makeHunterMesh();
   g.add(mesh);
-  const glow = makeGlowSprite(0xff3b57, 26, 0);
+  const glow = makeGlowSprite(0xff3b57, 18, 0);
   g.add(glow);
   g.position.set(x, 14, y);
   scene.add(g);
@@ -702,6 +700,7 @@ let nearestHunterDist = Infinity;
 
 // ---------- DOM ui ----------
 const $ = id => document.getElementById(id);
+const uiRoot = $('ui');
 const ui = {
   title: $('title'), dead: $('dead'), clear: $('clear'), hud: $('hud'),
   depthv: $('depthv'), scorev: $('scorev'), coresbox: $('coresbox'),
@@ -727,7 +726,7 @@ function refreshHUD() {
     ui.scorev.classList.add('bump');
     setTimeout(() => ui.scorev.classList.remove('bump'), 160);
   }
-  ui.corecount.textContent = `${coresGot} / ${coresTotal}`;
+  ui.corecount.textContent = `${coresGot}/${coresTotal}`;
   ui.beaconPill.classList.toggle('show', exit.active);
   ui.coresbox.innerHTML = '';
   for (let i = 0; i < coresTotal; i++) {
@@ -873,6 +872,7 @@ function beginRun() {
   ui.dead.classList.remove('show');
   ui.clear.classList.remove('show');
   ui.hud.classList.add('show');
+  uiRoot.classList.add('playing');
   AudioEngine.uiTick();
   if (depth === 1 && !shownTutorial) {
     shownTutorial = true;
@@ -907,6 +907,7 @@ function killPlayer() {
   setTimeout(() => ui.dead.classList.add('show'), 700);
   setTimeout(() => { ui.deadprompt.style.visibility = 'visible'; }, 1500);
   ui.hud.classList.remove('show');
+  uiRoot.classList.remove('playing');
 }
 
 // ---------- input ----------
@@ -1246,7 +1247,7 @@ function syncScene(t) {
     if (slot >= MAXP) break;
     floorUniforms.uPings.value[slot].set(p.x, p.y, p.r);
     floorUniforms.uPingCol.value[slot].copy(p.color);
-    floorUniforms.uPingA.value[slot] = (1 - p.r / p.maxR) * 0.85;
+    floorUniforms.uPingA.value[slot] = (1 - p.r / p.maxR) * 0.55;
     slot++;
   }
   for (const r of ripples) {
@@ -1291,7 +1292,7 @@ function syncScene(t) {
   {
     const a = Math.max(exit.revealT, exit.active ? 0.85 : 0);
     const pulse = 0.8 + 0.2 * Math.sin(t * 0.004);
-    exitBeam.material.opacity = a * 0.30 * pulse;
+    exitBeam.material.opacity = a * 0.14 * pulse;
     exitRing.material.opacity = a * 0.9;
     exitRing.rotation.z = t * 0.0012;
     exitRing.scale.setScalar(1 + 0.12 * Math.sin(t * 0.003));
