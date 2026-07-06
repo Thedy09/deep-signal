@@ -294,7 +294,7 @@ let cam = { x:0, y:0, shake:0 };
 let pings = [], hunters = [], cores = [], flares = [], particles = [], soundEvents = [], ripples = [];
 let exit = { x:0, y:0, active:false, pulseT:0, revealT:0 };
 let flaresLeft = 3, coresTotal = 0, coresGot = 0;
-let heartbeatT = 0, timeScale = 1, levelTime = 0, calibT = 0;
+let heartbeatT = 0, timeScale = 1, levelTime = 0, calibT = 0, descendT = 0;
 let deathInfo = { x:0, y:0 };
 let clearBonus = 0;
 
@@ -355,6 +355,7 @@ function startLevel() {
   flaresLeft = 3;
   levelTime = 0;
   calibT = 0.7;   // drone auto-calibration ping shortly after arrival
+  descendT = 1;   // fade in from black — sinking into the next depth
   hints = [];
   if (depth === 1 && !shownTutorial) {
     shownTutorial = true;
@@ -977,6 +978,13 @@ function render(t) {
 
   renderHUD(t);
   renderVignette();
+
+  // descent fade-in
+  if (descendT > 0 && state === S.PLAY) {
+    descendT = Math.max(0, descendT - 0.011);
+    ctx.fillStyle = `rgba(1,2,6,${descendT * 0.9})`;
+    ctx.fillRect(0, 0, W, H);
+  }
 
   // state overlays
   if (state === S.DEAD) renderDead(t);
