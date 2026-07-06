@@ -8,139 +8,110 @@
 <meta property="og:title" content="DEEP SIGNAL">
 <meta property="og:description" content="An echolocation descent. You are blind. Sound is sight. Sound is death.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2303060c'/%3E%3Ccircle cx='16' cy='16' r='4' fill='none' stroke='%2358e6ff' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%2358e6ff' stroke-width='1.4' opacity='0.55'/%3E%3Ccircle cx='16' cy='16' r='14' fill='none' stroke='%2358e6ff' stroke-width='1' opacity='0.25'/%3E%3C/svg%3E">
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Michroma&family=Space+Mono:wght@400;700&display=swap');
-:root {
-  --sonar: #58e6ff;
-  --core: #ffc94d;
-  --hunter: #ff3b57;
-  --exit: #b48cff;
-  --flare: #ffdc8c;
-  --white: #ebf5fa;
-  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
-}
-* { margin:0; padding:0; box-sizing:border-box; }
-html,body { width:100%; height:100%; overflow:hidden; background:#020409; }
-canvas { display:block; cursor:crosshair; touch-action:manipulation; }
-#ui { position:fixed; inset:0; pointer-events:none; font-family:'Space Mono', ui-monospace, monospace; color:var(--white); user-select:none; }
-.screen { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;
-  opacity:0; visibility:hidden; transition:opacity .35s ease, visibility 0s .35s; }
-.screen.show { opacity:1; visibility:visible; transition:opacity .55s var(--ease-out-strong), visibility 0s; }
-.screen.show > * { animation: riseIn .6s var(--ease-out-strong) both; }
-.screen.show > *:nth-child(1) { animation-delay: .05s; }
-.screen.show > *:nth-child(2) { animation-delay: .12s; }
-.screen.show > *:nth-child(3) { animation-delay: .19s; }
-.screen.show > *:nth-child(4) { animation-delay: .26s; }
-.screen.show > *:nth-child(5) { animation-delay: .33s; }
-.screen.show > *:nth-child(6) { animation-delay: .40s; }
-.screen.show > *:nth-child(7) { animation-delay: .47s; }
-@keyframes riseIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
-.eyebrow { font-size:12px; letter-spacing:.5em; color:var(--sonar); opacity:.7; margin-bottom:22px; text-transform:uppercase; }
-h1 { font-family:Michroma, monospace; font-weight:400; font-size:clamp(34px, 7vw, 74px); letter-spacing:.06em;
-  text-shadow:0 0 18px rgba(88,230,255,.75), 0 0 60px rgba(88,230,255,.35);
-  animation: breathe 3.4s ease-in-out infinite; }
-@keyframes breathe { 0%,100% { text-shadow:0 0 14px rgba(88,230,255,.55), 0 0 46px rgba(88,230,255,.25); }
-  50% { text-shadow:0 0 26px rgba(88,230,255,.95), 0 0 80px rgba(88,230,255,.45); } }
-.controls { margin-top:44px; display:grid; grid-template-columns:auto auto; gap:12px 20px; font-size:clamp(10px, 2.6vw, 13px); align-items:center; }
-.controls .k { text-align:right; display:flex; gap:6px; justify-content:flex-end; }
-.controls .v { text-align:left; color:var(--sonar); opacity:.8; }
-kbd { font-family:'Space Mono', monospace; font-weight:700; font-size:.92em; padding:4px 9px;
-  border:1px solid rgba(88,230,255,.35); border-bottom-width:2px; border-radius:5px;
-  background:rgba(88,230,255,.06); color:var(--white); letter-spacing:.06em; white-space:nowrap; }
-.warning { margin-top:34px; font-size:clamp(10px, 2.5vw, 12px); color:var(--hunter); opacity:.9; }
-.prompt { margin-top:40px; font-family:Michroma, monospace; font-size:15px; letter-spacing:.14em;
-  animation:pulse 1.6s ease-in-out infinite; }
-.promptsub { margin-top:10px; font-size:11px; letter-spacing:.18em; opacity:.4; }
-@keyframes pulse { 0%,100% { opacity:.35; } 50% { opacity:1; } }
-.substat { position:absolute; bottom:44px; font-size:11px; color:var(--sonar); opacity:.5; letter-spacing:.12em; }
-.foot { position:absolute; bottom:20px; font-size:11px; opacity:.35; letter-spacing:.12em; }
-.touchnote { display:none; position:absolute; top:18px; width:100%; text-align:center; font-size:11px; color:var(--core); opacity:.75; letter-spacing:.08em; }
-@media (pointer: coarse) { .touchnote { display:block; } }
-@media (prefers-reduced-motion: reduce) {
-  h1 { animation:none; }
-  .prompt { animation:none; opacity:.85; }
-  .screen.show > * { animation-duration:.25s; animation-name:fadeOnly; }
-  @keyframes fadeOnly { from { opacity:0; } to { opacity:1; } }
-}
-#hud { position:absolute; inset:0; opacity:0; transition:opacity .8s ease; }
-#hud.show { opacity:1; }
-.hudlabel { font-size:11px; font-weight:700; letter-spacing:.28em; color:var(--sonar); opacity:.65; }
-.hudvalue { font-family:Michroma, monospace; font-size:20px; margin-top:4px; font-variant-numeric:tabular-nums; }
-#depthbox { position:absolute; top:24px; left:28px; }
-#scorebox { position:absolute; top:24px; right:28px; text-align:right; }
-#scorev { transition:transform .15s var(--ease-out-strong); }
-#scorev.bump { transform:scale(1.18); }
-#coresbox { position:absolute; top:28px; left:50%; transform:translateX(-50%); display:flex; gap:10px; }
-.corepip { width:9px; height:9px; transform:rotate(45deg); border:1.2px solid rgba(255,201,77,.45);
-  transition:background .25s var(--ease-out-strong), border-color .25s, box-shadow .25s; }
-.corepip.got { background:var(--core); border-color:var(--core); box-shadow:0 0 10px rgba(255,201,77,.9);
-  animation:pipPop .35s var(--ease-out-strong); }
-@keyframes pipPop { 0% { transform:rotate(45deg) scale(1); } 45% { transform:rotate(45deg) scale(1.7); } 100% { transform:rotate(45deg) scale(1); } }
-#flarebox { position:absolute; bottom:30px; left:50%; transform:translateX(-50%); text-align:center; }
-#flaredots { display:flex; gap:14px; justify-content:center; }
-.flaredot { width:8px; height:8px; border-radius:50%; background:rgba(255,220,140,.15);
-  transition:background .25s var(--ease-out-strong), box-shadow .25s; }
-.flaredot.has { background:var(--flare); box-shadow:0 0 12px rgba(255,220,140,.9); }
-#flarelabel { margin-top:8px; font-size:10px; font-weight:700; letter-spacing:.2em; color:var(--flare); opacity:.5; }
-#hint { position:absolute; bottom:96px; width:100%; text-align:center; font-size:13px; font-weight:700;
-  opacity:0; transform:translateY(6px);
-  transition:opacity .3s var(--ease-out-strong), transform .3s var(--ease-out-strong);
-  text-shadow:0 0 12px rgba(0,0,0,.9); }
-#hint.show { opacity:.92; transform:translateY(0); }
-@media (prefers-reduced-motion: reduce) {
-  .corepip.got { animation:none; }
-  #hint { transform:none; }
-}
-#flash { position:absolute; inset:0; background:var(--hunter); opacity:0; pointer-events:none; }
-#deadstats { margin-top:26px; font-size:14px; color:var(--sonar); letter-spacing:.1em; }
-#deadbest { margin-top:10px; font-size:13px; color:var(--core); letter-spacing:.1em; opacity:0; }
-#deadbest.show { opacity:1; }
-#cleartext h2, #dead h2 { font-family:Michroma, monospace; font-weight:400; letter-spacing:.08em; }
-#dead h2 { font-size:clamp(28px, 5vw, 46px); text-shadow:0 0 20px rgba(255,59,87,.7), 0 0 60px rgba(255,59,87,.3); }
-#clear h2 { font-size:clamp(22px, 4vw, 34px); text-shadow:0 0 18px rgba(180,140,255,.8); }
-#clearsub { margin-top:18px; font-size:13px; color:var(--exit); letter-spacing:.12em; }
-#vignette { position:absolute; inset:0; pointer-events:none;
-  background:radial-gradient(ellipse at center, transparent 42%, rgba(1,2,6,.78) 100%); }
-</style>
+<link rel="stylesheet" href="ui.css">
 </head>
 <body>
 <div id="ui">
   <div id="vignette"></div>
+  <div id="scanlines"></div>
+  <div id="grain"></div>
+
   <div id="hud">
-    <div id="depthbox"><div class="hudlabel">DEPTH</div><div class="hudvalue" id="depthv">01</div></div>
-    <div id="scorebox"><div class="hudlabel">SIGNAL</div><div class="hudvalue" id="scorev">0</div></div>
-    <div id="coresbox"></div>
-    <div id="flarebox"><div id="flaredots"></div><div id="flarelabel">DECOYS · CLICK</div></div>
-    <div id="hint"></div>
+    <div id="hud-top">
+      <div class="hud-block panel">
+        <div class="label">Depth</div>
+        <div class="value" id="depthv">01</div>
+      </div>
+      <div class="hud-block center panel">
+        <div class="label" id="objective-label">Nodes</div>
+        <div id="coresbox"></div>
+        <div id="corecount">0 / 0</div>
+        <div id="beacon-pill">Beacon active</div>
+      </div>
+      <div class="hud-block right panel">
+        <div class="label">Signal</div>
+        <div class="value" id="scorev">0</div>
+      </div>
+    </div>
+
+    <div id="danger-bar"><div id="danger-fill"></div></div>
+
+    <div id="hint" class="panel"></div>
+
+    <div id="exit-arrow" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M6 12h10M12 6l6 6-6 6" stroke="#b48cff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+
+    <div id="hud-bottom">
+      <div id="flare-panel" class="panel">
+        <div id="flaredots"></div>
+        <div id="flarelabel">Decoys · Click</div>
+      </div>
+      <div id="ping-panel" class="panel">
+        <svg id="ping-svg" viewBox="0 0 40 40"><circle id="ping-track" cx="20" cy="20" r="18"/><circle id="ping-arc" cx="20" cy="20" r="18"/></svg>
+        <div id="ping-icon"></div>
+      </div>
+    </div>
   </div>
+
   <div id="flash"></div>
+
   <div class="screen show" id="title">
-    <div class="eyebrow">— an echolocation descent —</div>
-    <h1>DEEP SIGNAL</h1>
-    <div class="controls">
-      <div class="k"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div><div class="v">move</div>
-      <div class="k"><kbd>SPACE</kbd></div><div class="v">sonar ping — your only sight</div>
-      <div class="k"><kbd>CLICK</kbd></div><div class="v">throw a decoy flare</div>
+    <div id="title-rings" aria-hidden="true">
+      <svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="30" fill="none" stroke="#58e6ff" stroke-width=".8" opacity=".5"/><circle cx="100" cy="100" r="55" fill="none" stroke="#58e6ff" stroke-width=".6" opacity=".35"/><circle cx="100" cy="100" r="80" fill="none" stroke="#58e6ff" stroke-width=".4" opacity=".2"/></svg>
     </div>
-    <div class="warning">The things down there are blind too. They hunt by sound.</div>
-    <div>
-      <div class="prompt">PRESS ENTER TO DIVE</div>
-      <div class="promptsub">or click anywhere</div>
+    <div class="screen-inner">
+      <div class="eyebrow reveal">— an echolocation descent —</div>
+      <h1 class="reveal">DEEP SIGNAL</h1>
+      <p class="tagline reveal">You are blind. Sound is sight. Sound is death.</p>
+      <div class="control-grid reveal">
+        <div class="control-row">
+          <div class="control-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div>
+          <div class="control-desc">Move through the caverns</div>
+        </div>
+        <div class="control-row">
+          <div class="control-keys"><kbd>SPACE</kbd></div>
+          <div class="control-desc">Sonar ping — your only sight</div>
+        </div>
+        <div class="control-row">
+          <div class="control-keys"><kbd>CLICK</kbd></div>
+          <div class="control-desc">Throw a decoy flare — it sings, they listen</div>
+        </div>
+      </div>
+      <div class="warning-box reveal">The things down there are blind too. They hunt by sound.</div>
+      <div class="cta-block reveal">
+        <div class="prompt">Press Enter to dive</div>
+        <div class="promptsub">or click anywhere</div>
+      </div>
     </div>
-    <div class="substat" id="beststat"></div>
-    <div class="foot">headphones on · lights off</div>
+    <div class="footer-stats reveal" id="beststat"></div>
+    <div class="footer-tip reveal">headphones on · lights off</div>
     <div class="touchnote">Best played with a keyboard</div>
   </div>
+
   <div class="screen" id="dead">
-    <h2>SIGNAL LOST</h2>
-    <div id="deadstats"></div>
-    <div id="deadbest">new best signal</div>
-    <div class="prompt" id="deadprompt" style="visibility:hidden">ENTER — DIVE AGAIN</div>
+    <div class="scrim"></div>
+    <div class="screen-inner">
+      <div class="result-card panel reveal">
+        <h2>Signal Lost</h2>
+        <p class="tagline">The dark swallowed your drone.</p>
+        <div class="stat-row">
+          <div class="stat-item"><span class="label">Depth</span><span class="value" id="deaddepth">01</span></div>
+          <div class="stat-item"><span class="label">Signal</span><span class="value" id="deadscore">0</span></div>
+        </div>
+        <div class="badge" id="deadbest">New best signal</div>
+        <div class="prompt" id="deadprompt">Enter — dive again</div>
+      </div>
+    </div>
   </div>
+
   <div class="screen" id="clear">
-    <div id="cleartext">
-      <h2 id="clearh">DEPTH 01 CLEARED</h2>
-      <div id="clearsub"></div>
+    <div class="scrim"></div>
+    <div class="screen-inner">
+      <div class="result-card panel reveal">
+        <h2 id="clearh">Depth 01 cleared</h2>
+        <div id="clearsub"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -727,17 +698,23 @@ let shownTutorial = false;
 let hints = [];
 function queueHint(text, delay = 0) { hints.push({ text, t: -delay, life: 4.5 }); }
 
+let nearestHunterDist = Infinity;
+
 // ---------- DOM ui ----------
 const $ = id => document.getElementById(id);
 const ui = {
   title: $('title'), dead: $('dead'), clear: $('clear'), hud: $('hud'),
   depthv: $('depthv'), scorev: $('scorev'), coresbox: $('coresbox'),
+  corecount: $('corecount'), beaconPill: $('beacon-pill'),
   flaredots: $('flaredots'), hint: $('hint'), flash: $('flash'),
-  deadstats: $('deadstats'), deadbest: $('deadbest'), deadprompt: $('deadprompt'),
+  deaddepth: $('deaddepth'), deadscore: $('deadscore'),
+  deadbest: $('deadbest'), deadprompt: $('deadprompt'),
   clearh: $('clearh'), clearsub: $('clearsub'), beststat: $('beststat'),
+  pingArc: $('ping-arc'), dangerBar: $('danger-bar'), dangerFill: $('danger-fill'),
+  exitArrow: $('exit-arrow'),
 };
 function refreshBestStat() {
-  ui.beststat.textContent = best > 0 ? `BEST SIGNAL ${best} · DEEPEST ${String(bestDepth).padStart(2,'0')}` : '';
+  ui.beststat.textContent = best > 0 ? `Best signal ${best} · deepest ${String(bestDepth).padStart(2,'0')}` : '';
 }
 refreshBestStat();
 function refreshHUD() {
@@ -746,10 +723,12 @@ function refreshHUD() {
   if (ui.scorev.textContent !== scoreText) {
     ui.scorev.textContent = scoreText;
     ui.scorev.classList.remove('bump');
-    void ui.scorev.offsetWidth;   // restart the transition
+    void ui.scorev.offsetWidth;
     ui.scorev.classList.add('bump');
     setTimeout(() => ui.scorev.classList.remove('bump'), 160);
   }
+  ui.corecount.textContent = `${coresGot} / ${coresTotal}`;
+  ui.beaconPill.classList.toggle('show', exit.active);
   ui.coresbox.innerHTML = '';
   for (let i = 0; i < coresTotal; i++) {
     const d = document.createElement('div');
@@ -762,6 +741,37 @@ function refreshHUD() {
     d.className = 'flaredot' + (i < flaresLeft ? ' has' : '');
     ui.flaredots.appendChild(d);
   }
+}
+function updatePingUI() {
+  const cd = player.pingCd;
+  const max = 0.9;
+  const ready = cd <= 0;
+  const pct = ready ? 1 : 1 - cd / max;
+  ui.pingArc.style.strokeDashoffset = String(113 * (1 - pct));
+  ui.pingArc.classList.toggle('ready', ready);
+}
+function updateDangerUI() {
+  const show = state === S.PLAY && player.alive && nearestHunterDist < 380;
+  ui.dangerBar.classList.toggle('show', show);
+  if (!show) { ui.dangerFill.style.height = '0%'; return; }
+  const danger = clamp(1 - (nearestHunterDist - 90) / 290, 0, 1);
+  ui.dangerFill.style.height = `${danger * 100}%`;
+}
+function updateExitArrow() {
+  if (!exit.active || !player.alive || state !== S.PLAY) {
+    ui.exitArrow.classList.remove('show');
+    return;
+  }
+  const dx = exit.x - player.x, dy = exit.y - player.y;
+  const d = Math.hypot(dx, dy);
+  if (d < 260) { ui.exitArrow.classList.remove('show'); return; }
+  const a = Math.atan2(dy, dx);
+  const ex = window.innerWidth/2 + Math.cos(a) * (Math.min(window.innerWidth, window.innerHeight) * 0.36);
+  const ey = window.innerHeight/2 + Math.sin(a) * (Math.min(window.innerWidth, window.innerHeight) * 0.36);
+  ui.exitArrow.style.left = `${ex - 16}px`;
+  ui.exitArrow.style.top = `${ey - 16}px`;
+  ui.exitArrow.style.transform = `rotate(${a}rad)`;
+  ui.exitArrow.classList.add('show');
 }
 
 // ---------- level setup ----------
@@ -861,6 +871,7 @@ function beginRun() {
   state = S.PLAY; stateT = 0;
   ui.title.classList.remove('show');
   ui.dead.classList.remove('show');
+  ui.clear.classList.remove('show');
   ui.hud.classList.add('show');
   AudioEngine.uiTick();
   if (depth === 1 && !shownTutorial) {
@@ -883,7 +894,8 @@ function killPlayer() {
   if (score > best) { best = score; newBest = true; try { localStorage.setItem('deepsignal_best', best); } catch(e) {} }
   if (depth > bestDepth) { bestDepth = depth; try { localStorage.setItem('deepsignal_bestdepth', bestDepth); } catch(e) {} }
   refreshBestStat();
-  ui.deadstats.textContent = `depth ${String(depth).padStart(2,'0')} · signal ${score}`;
+  ui.deaddepth.textContent = String(depth).padStart(2, '0');
+  ui.deadscore.textContent = String(score);
   ui.deadbest.classList.toggle('show', newBest && score > 0);
   ui.deadprompt.style.visibility = 'hidden';
   ui.flash.style.transition = 'none';
@@ -1039,7 +1051,7 @@ function update(dt) {
         AudioEngine.descend();
         burst(exit.x, exit.y, COL.exit, 50, 220, 1.2);
         firePing(exit.x, exit.y, { maxR: 1200, speed: 700, color: COL.exit, strength: 1 });
-        ui.clearh.textContent = `DEPTH ${String(depth).padStart(2,'0')} CLEARED`;
+        ui.clearh.textContent = `Depth ${String(depth).padStart(2,'0')} cleared`;
         ui.clearsub.textContent = `+${clearBonus} signal · descending…`;
         ui.clear.classList.add('show');
         refreshHUD();
@@ -1111,7 +1123,7 @@ function update(dt) {
   }
 
   // ---- hunters ----
-  let nearestHunter = Infinity;
+  nearestHunterDist = Infinity;
   hunters.forEach(h => {
     h.stateT += sdt;
     h.revealT = Math.max(0, h.revealT - sdt * 0.45);
@@ -1133,7 +1145,7 @@ function update(dt) {
       h.state = 'hunt'; h.huntT = 3.2;
       AudioEngine.shriek();
     }
-    if (player.alive) nearestHunter = Math.min(nearestHunter, pd);
+    if (player.alive) nearestHunterDist = Math.min(nearestHunterDist, pd);
 
     let targetX = h.tx, targetY = h.ty, spd = 42;
     if (h.state === 'drift') {
@@ -1174,14 +1186,17 @@ function update(dt) {
   });
   soundEvents = [];
 
-  if (state === S.PLAY && player.alive && nearestHunter < 380) {
+  if (state === S.PLAY && player.alive && nearestHunterDist < 380) {
     heartbeatT -= sdt;
     if (heartbeatT <= 0) {
-      heartbeatT = lerp(0.42, 1.25, clamp((nearestHunter - 90) / 290, 0, 1));
+      heartbeatT = lerp(0.42, 1.25, clamp((nearestHunterDist - 90) / 290, 0, 1));
       AudioEngine.heartbeat();
-      cam.shake = Math.max(cam.shake, lerp(2.2, 0.3, clamp(nearestHunter/380, 0, 1)));
+      cam.shake = Math.max(cam.shake, lerp(2.2, 0.3, clamp(nearestHunterDist/380, 0, 1)));
     }
   }
+  updateDangerUI();
+  updatePingUI();
+  updateExitArrow();
 
   cores.forEach(c => { c.revealT = Math.max(0, c.revealT - sdt * 0.35); c.pulse += sdt * 2.4; });
   exit.revealT = Math.max(0, exit.revealT - sdt * 0.3);
