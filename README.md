@@ -26,7 +26,7 @@ Headphones on, lights off.
 
 ## Run it
 
-Everything is one dependency-free file. Open `index.html` in any modern browser, or serve it:
+Fully self-contained — Three.js is vendored in `lib/`, no build step, no CDN dependency. Serve the folder (ES modules require http):
 
 ```bash
 python3 -m http.server 8000
@@ -35,10 +35,12 @@ python3 -m http.server 8000
 
 ## Tech
 
-- Single-file HTML5: Canvas 2D rendering + Web Audio API, zero libraries, zero build step.
+- Real-time 3D: Three.js (vendored) with UnrealBloom post-processing for the neon sonar glow.
+- Cave walls are a single instanced mesh of glowing voxels; per-instance color carries the sonar reveal state each frame.
+- The floor is a custom GLSL shader: a sonar grid lit by up to 10 simultaneous ping wavefronts plus the drone's lamp halo.
 - Procedural caves via cellular automata with largest-region extraction; exit placed at the farthest walkable point (BFS distance field).
 - Sonar reveal uses a per-tile wavefront crossing test with DDA line-of-sight occlusion, so pings never leak through walls.
-- All audio is synthesized at runtime (sonar sweeps, feedback-delay cave echo, drone ambience, proximity heartbeat).
-- Game feel: interpolated camera, screen shake, particle bursts, slow-motion on death, contextual tutorial hints.
+- All audio is synthesized at runtime with the Web Audio API (sonar sweeps, feedback-delay cave echo, drone ambience, proximity heartbeat).
+- Game feel: chase camera with lag and shake, slow-motion on death, particle bursts, attract-mode title scene, staggered UI entrances, adaptive resolution scaling, reduced-motion support.
 
 Made for the Browser Game Challenge, 2026.

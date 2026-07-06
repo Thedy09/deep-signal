@@ -4,37 +4,161 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DEEP SIGNAL — an echolocation descent</title>
-<meta name="description" content="You are blind. Sound is sight. Sound is death. A sonar stealth descent played entirely in the dark.">
+<meta name="description" content="You are blind. Sound is sight. Sound is death. A 3D sonar stealth descent played entirely in the dark.">
 <meta property="og:title" content="DEEP SIGNAL">
 <meta property="og:description" content="An echolocation descent. You are blind. Sound is sight. Sound is death.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2303060c'/%3E%3Ccircle cx='16' cy='16' r='4' fill='none' stroke='%2358e6ff' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%2358e6ff' stroke-width='1.4' opacity='0.55'/%3E%3Ccircle cx='16' cy='16' r='14' fill='none' stroke='%2358e6ff' stroke-width='1' opacity='0.25'/%3E%3C/svg%3E">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Michroma&family=Space+Mono:wght@400;700&display=swap');
+:root {
+  --sonar: #58e6ff;
+  --core: #ffc94d;
+  --hunter: #ff3b57;
+  --exit: #b48cff;
+  --flare: #ffdc8c;
+  --white: #ebf5fa;
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+}
 * { margin:0; padding:0; box-sizing:border-box; }
-html,body { width:100%; height:100%; overflow:hidden; background:#03060c; }
-canvas { display:block; width:100vw; height:100vh; cursor:crosshair; }
+html,body { width:100%; height:100%; overflow:hidden; background:#020409; }
+canvas { display:block; cursor:crosshair; touch-action:manipulation; }
+#ui { position:fixed; inset:0; pointer-events:none; font-family:'Space Mono', ui-monospace, monospace; color:var(--white); user-select:none; }
+.screen { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;
+  opacity:0; visibility:hidden; transition:opacity .35s ease, visibility 0s .35s; }
+.screen.show { opacity:1; visibility:visible; transition:opacity .55s var(--ease-out-strong), visibility 0s; }
+.screen.show > * { animation: riseIn .6s var(--ease-out-strong) both; }
+.screen.show > *:nth-child(1) { animation-delay: .05s; }
+.screen.show > *:nth-child(2) { animation-delay: .12s; }
+.screen.show > *:nth-child(3) { animation-delay: .19s; }
+.screen.show > *:nth-child(4) { animation-delay: .26s; }
+.screen.show > *:nth-child(5) { animation-delay: .33s; }
+.screen.show > *:nth-child(6) { animation-delay: .40s; }
+.screen.show > *:nth-child(7) { animation-delay: .47s; }
+@keyframes riseIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+.eyebrow { font-size:12px; letter-spacing:.5em; color:var(--sonar); opacity:.7; margin-bottom:22px; text-transform:uppercase; }
+h1 { font-family:Michroma, monospace; font-weight:400; font-size:clamp(34px, 7vw, 74px); letter-spacing:.06em;
+  text-shadow:0 0 18px rgba(88,230,255,.75), 0 0 60px rgba(88,230,255,.35);
+  animation: breathe 3.4s ease-in-out infinite; }
+@keyframes breathe { 0%,100% { text-shadow:0 0 14px rgba(88,230,255,.55), 0 0 46px rgba(88,230,255,.25); }
+  50% { text-shadow:0 0 26px rgba(88,230,255,.95), 0 0 80px rgba(88,230,255,.45); } }
+.controls { margin-top:44px; display:grid; grid-template-columns:auto auto; gap:12px 20px; font-size:clamp(10px, 2.6vw, 13px); align-items:center; }
+.controls .k { text-align:right; display:flex; gap:6px; justify-content:flex-end; }
+.controls .v { text-align:left; color:var(--sonar); opacity:.8; }
+kbd { font-family:'Space Mono', monospace; font-weight:700; font-size:.92em; padding:4px 9px;
+  border:1px solid rgba(88,230,255,.35); border-bottom-width:2px; border-radius:5px;
+  background:rgba(88,230,255,.06); color:var(--white); letter-spacing:.06em; white-space:nowrap; }
+.warning { margin-top:34px; font-size:clamp(10px, 2.5vw, 12px); color:var(--hunter); opacity:.9; }
+.prompt { margin-top:40px; font-family:Michroma, monospace; font-size:15px; letter-spacing:.14em;
+  animation:pulse 1.6s ease-in-out infinite; }
+.promptsub { margin-top:10px; font-size:11px; letter-spacing:.18em; opacity:.4; }
+@keyframes pulse { 0%,100% { opacity:.35; } 50% { opacity:1; } }
+.substat { position:absolute; bottom:44px; font-size:11px; color:var(--sonar); opacity:.5; letter-spacing:.12em; }
+.foot { position:absolute; bottom:20px; font-size:11px; opacity:.35; letter-spacing:.12em; }
+.touchnote { display:none; position:absolute; top:18px; width:100%; text-align:center; font-size:11px; color:var(--core); opacity:.75; letter-spacing:.08em; }
+@media (pointer: coarse) { .touchnote { display:block; } }
+@media (prefers-reduced-motion: reduce) {
+  h1 { animation:none; }
+  .prompt { animation:none; opacity:.85; }
+  .screen.show > * { animation-duration:.25s; animation-name:fadeOnly; }
+  @keyframes fadeOnly { from { opacity:0; } to { opacity:1; } }
+}
+#hud { position:absolute; inset:0; opacity:0; transition:opacity .8s ease; }
+#hud.show { opacity:1; }
+.hudlabel { font-size:11px; font-weight:700; letter-spacing:.28em; color:var(--sonar); opacity:.65; }
+.hudvalue { font-family:Michroma, monospace; font-size:20px; margin-top:4px; font-variant-numeric:tabular-nums; }
+#depthbox { position:absolute; top:24px; left:28px; }
+#scorebox { position:absolute; top:24px; right:28px; text-align:right; }
+#scorev { transition:transform .15s var(--ease-out-strong); }
+#scorev.bump { transform:scale(1.18); }
+#coresbox { position:absolute; top:28px; left:50%; transform:translateX(-50%); display:flex; gap:10px; }
+.corepip { width:9px; height:9px; transform:rotate(45deg); border:1.2px solid rgba(255,201,77,.45);
+  transition:background .25s var(--ease-out-strong), border-color .25s, box-shadow .25s; }
+.corepip.got { background:var(--core); border-color:var(--core); box-shadow:0 0 10px rgba(255,201,77,.9);
+  animation:pipPop .35s var(--ease-out-strong); }
+@keyframes pipPop { 0% { transform:rotate(45deg) scale(1); } 45% { transform:rotate(45deg) scale(1.7); } 100% { transform:rotate(45deg) scale(1); } }
+#flarebox { position:absolute; bottom:30px; left:50%; transform:translateX(-50%); text-align:center; }
+#flaredots { display:flex; gap:14px; justify-content:center; }
+.flaredot { width:8px; height:8px; border-radius:50%; background:rgba(255,220,140,.15);
+  transition:background .25s var(--ease-out-strong), box-shadow .25s; }
+.flaredot.has { background:var(--flare); box-shadow:0 0 12px rgba(255,220,140,.9); }
+#flarelabel { margin-top:8px; font-size:10px; font-weight:700; letter-spacing:.2em; color:var(--flare); opacity:.5; }
+#hint { position:absolute; bottom:96px; width:100%; text-align:center; font-size:13px; font-weight:700;
+  opacity:0; transform:translateY(6px);
+  transition:opacity .3s var(--ease-out-strong), transform .3s var(--ease-out-strong);
+  text-shadow:0 0 12px rgba(0,0,0,.9); }
+#hint.show { opacity:.92; transform:translateY(0); }
+@media (prefers-reduced-motion: reduce) {
+  .corepip.got { animation:none; }
+  #hint { transform:none; }
+}
+#flash { position:absolute; inset:0; background:var(--hunter); opacity:0; pointer-events:none; }
+#deadstats { margin-top:26px; font-size:14px; color:var(--sonar); letter-spacing:.1em; }
+#deadbest { margin-top:10px; font-size:13px; color:var(--core); letter-spacing:.1em; opacity:0; }
+#deadbest.show { opacity:1; }
+#cleartext h2, #dead h2 { font-family:Michroma, monospace; font-weight:400; letter-spacing:.08em; }
+#dead h2 { font-size:clamp(28px, 5vw, 46px); text-shadow:0 0 20px rgba(255,59,87,.7), 0 0 60px rgba(255,59,87,.3); }
+#clear h2 { font-size:clamp(22px, 4vw, 34px); text-shadow:0 0 18px rgba(180,140,255,.8); }
+#clearsub { margin-top:18px; font-size:13px; color:var(--exit); letter-spacing:.12em; }
+#vignette { position:absolute; inset:0; pointer-events:none;
+  background:radial-gradient(ellipse at center, transparent 42%, rgba(1,2,6,.78) 100%); }
 </style>
 </head>
 <body>
-<canvas id="c"></canvas>
-<script>
-'use strict';
+<div id="ui">
+  <div id="vignette"></div>
+  <div id="hud">
+    <div id="depthbox"><div class="hudlabel">DEPTH</div><div class="hudvalue" id="depthv">01</div></div>
+    <div id="scorebox"><div class="hudlabel">SIGNAL</div><div class="hudvalue" id="scorev">0</div></div>
+    <div id="coresbox"></div>
+    <div id="flarebox"><div id="flaredots"></div><div id="flarelabel">DECOYS · CLICK</div></div>
+    <div id="hint"></div>
+  </div>
+  <div id="flash"></div>
+  <div class="screen show" id="title">
+    <div class="eyebrow">— an echolocation descent —</div>
+    <h1>DEEP SIGNAL</h1>
+    <div class="controls">
+      <div class="k"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div><div class="v">move</div>
+      <div class="k"><kbd>SPACE</kbd></div><div class="v">sonar ping — your only sight</div>
+      <div class="k"><kbd>CLICK</kbd></div><div class="v">throw a decoy flare</div>
+    </div>
+    <div class="warning">The things down there are blind too. They hunt by sound.</div>
+    <div>
+      <div class="prompt">PRESS ENTER TO DIVE</div>
+      <div class="promptsub">or click anywhere</div>
+    </div>
+    <div class="substat" id="beststat"></div>
+    <div class="foot">headphones on · lights off</div>
+    <div class="touchnote">Best played with a keyboard</div>
+  </div>
+  <div class="screen" id="dead">
+    <h2>SIGNAL LOST</h2>
+    <div id="deadstats"></div>
+    <div id="deadbest">new best signal</div>
+    <div class="prompt" id="deadprompt" style="visibility:hidden">ENTER — DIVE AGAIN</div>
+  </div>
+  <div class="screen" id="clear">
+    <div id="cleartext">
+      <h2 id="clearh">DEPTH 01 CLEARED</h2>
+      <div id="clearsub"></div>
+    </div>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "./lib/three.module.js", "three/addons/": "./lib/addons/" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
 /* ============================================================
-   DEEP SIGNAL — an echolocation descent
+   DEEP SIGNAL — an echolocation descent (3D)
    You are blind. Sound is sight. Sound is death.
    ============================================================ */
-
-// ---------- canvas ----------
-const canvas = document.getElementById('c');
-const ctx = canvas.getContext('2d');
-let W = 0, H = 0, DPR = 1;
-function resize() {
-  DPR = Math.min(window.devicePixelRatio || 1, 2);
-  W = window.innerWidth; H = window.innerHeight;
-  canvas.width = W * DPR; canvas.height = H * DPR;
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-}
-window.addEventListener('resize', resize); resize();
 
 // ---------- utils ----------
 const TAU = Math.PI * 2;
@@ -43,33 +167,27 @@ const randi = (a, b) => Math.floor(rand(a, b+1));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp  = (a, b, t) => a + (b-a)*t;
 const dist  = (x1,y1,x2,y2) => Math.hypot(x2-x1, y2-y1);
-const FONT_D = 'Michroma, ui-monospace, monospace';
-const FONT_M = '"Space Mono", ui-monospace, monospace';
 
-// palette
-const C = {
-  bg:     '#03060c',
-  sonar:  '88, 230, 255',   // cyan — the world
-  core:   '255, 201, 77',   // amber — energy
-  hunter: '255, 59, 87',    // red — them
-  exit:   '180, 140, 255',  // violet — the way down
-  flare:  '255, 220, 140',  // gold — decoys
-  white:  '235, 245, 250',
+const COL = {
+  sonar:  new THREE.Color(0x58e6ff),
+  core:   new THREE.Color(0xffc94d),
+  hunter: new THREE.Color(0xff3b57),
+  exit:   new THREE.Color(0xb48cff),
+  flare:  new THREE.Color(0xffdc8c),
+  white:  new THREE.Color(0xebf5fa),
+  wallBase: new THREE.Color(0x050d18),
 };
 
-// ---------- audio ----------
+// ---------- audio (synthesized) ----------
 const AudioEngine = (() => {
-  let ac = null, master, delaySend, comp;
-  let started = false;
-
+  let ac = null, master, delaySend;
   function init() {
     if (ac) return;
     ac = new (window.AudioContext || window.webkitAudioContext)();
-    comp = ac.createDynamicsCompressor();
+    const comp = ac.createDynamicsCompressor();
     comp.threshold.value = -18; comp.ratio.value = 6;
     master = ac.createGain(); master.gain.value = 0.85;
     master.connect(comp); comp.connect(ac.destination);
-    // cavernous echo bus
     const delay = ac.createDelay(1); delay.delayTime.value = 0.31;
     const fb = ac.createGain(); fb.gain.value = 0.42;
     const fbFilter = ac.createBiquadFilter(); fbFilter.type='lowpass'; fbFilter.frequency.value = 1200;
@@ -78,9 +196,7 @@ const AudioEngine = (() => {
     delaySend.connect(delay); delay.connect(master);
     ambient();
   }
-
   function ambient() {
-    // deep hull drone
     const g = ac.createGain(); g.gain.value = 0;
     g.gain.linearRampToValueAtTime(0.055, ac.currentTime + 4);
     const lp = ac.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value = 220;
@@ -91,7 +207,6 @@ const AudioEngine = (() => {
       o.connect(og); og.connect(lp); o.start();
     });
     lp.connect(g); g.connect(master);
-    // slow water: filtered noise
     const len = ac.sampleRate * 4;
     const buf = ac.createBuffer(1, len, ac.sampleRate);
     const d = buf.getChannelData(0);
@@ -105,26 +220,22 @@ const AudioEngine = (() => {
     lfo.connect(lfoG); lfoG.connect(bp.frequency); lfo.start();
     src.connect(bp); bp.connect(ng); ng.connect(master); src.start();
   }
-
-  function env(gainNode, t0, peak, a, r) {
-    gainNode.gain.setValueAtTime(0.0001, t0);
-    gainNode.gain.exponentialRampToValueAtTime(peak, t0 + a);
-    gainNode.gain.exponentialRampToValueAtTime(0.0001, t0 + a + r);
+  function env(g, t0, peak, a, r) {
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(peak, t0 + a);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + r);
   }
-
   function tone({freq=440, freqEnd, type='sine', peak=0.2, a=0.01, r=0.3, echo=0, t=0}) {
     if (!ac) return;
     const t0 = ac.currentTime + t;
     const o = ac.createOscillator(); o.type = type;
     o.frequency.setValueAtTime(freq, t0);
     if (freqEnd) o.frequency.exponentialRampToValueAtTime(freqEnd, t0 + a + r);
-    const g = ac.createGain();
-    env(g, t0, peak, a, r);
+    const g = ac.createGain(); env(g, t0, peak, a, r);
     o.connect(g); g.connect(master);
     if (echo > 0) { const s = ac.createGain(); s.gain.value = echo; g.connect(s); s.connect(delaySend); }
     o.start(t0); o.stop(t0 + a + r + 0.05);
   }
-
   function noiseBurst({peak=0.2, r=0.3, freq=800, q=1, t=0}) {
     if (!ac) return;
     const t0 = ac.currentTime + t;
@@ -138,10 +249,8 @@ const AudioEngine = (() => {
     src.connect(f); f.connect(g); g.connect(master);
     src.start(t0);
   }
-
   return {
     init,
-    get ready() { return !!ac; },
     ping()      { tone({freq:1500, freqEnd:340, type:'sine', peak:0.22, a:0.012, r:0.5, echo:0.8}); },
     flareThrow(){ tone({freq:300, freqEnd:900, type:'sine', peak:0.1, a:0.02, r:0.18}); },
     flarePing() { tone({freq:2100, freqEnd:600, type:'sine', peak:0.13, a:0.01, r:0.4, echo:0.7}); },
@@ -165,10 +274,13 @@ const AudioEngine = (() => {
   };
 })();
 
-// ---------- world ----------
+// ---------- world grid ----------
 const TILE = 28;
 const GW = 88, GH = 66;
-let grid, reveal, edges, bfsDist;
+const WALLH = 42;
+let grid, reveal;
+let wallTiles = [];              // tile indices used as instances
+let tileToInstance = new Map();
 
 function genCave(seedFill = 0.46) {
   grid = new Uint8Array(GW * GH);
@@ -187,7 +299,6 @@ function genCave(seedFill = 0.46) {
     }
     grid = next;
   }
-  // keep largest open region
   const region = new Int32Array(GW*GH).fill(-1);
   let best = -1, bestSize = 0, rid = 0;
   for (let i = 0; i < GW*GH; i++) {
@@ -211,16 +322,15 @@ function genCave(seedFill = 0.46) {
   for (let i = 0; i < GW*GH; i++) if (grid[i]===0 && region[i]!==best) grid[i]=1;
 
   reveal = new Float32Array(GW * GH);
-  // precompute wall edges facing open space
-  edges = [];
+  wallTiles = [];
+  tileToInstance = new Map();
+  const open = (x,y) => x>=0&&y>=0&&x<GW&&y<GH&&!grid[y*GW+x];
   for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
     if (!grid[y*GW+x]) continue;
-    const open = (nx,ny) => nx>=0&&ny>=0&&nx<GW&&ny<GH&&!grid[ny*GW+nx];
-    const X = x*TILE, Y = y*TILE, i = y*GW+x;
-    if (open(x, y-1)) edges.push({i, x1:X, y1:Y, x2:X+TILE, y2:Y});
-    if (open(x, y+1)) edges.push({i, x1:X, y1:Y+TILE, x2:X+TILE, y2:Y+TILE});
-    if (open(x-1, y)) edges.push({i, x1:X, y1:Y, x2:X, y2:Y+TILE});
-    if (open(x+1, y)) edges.push({i, x1:X+TILE, y1:Y, x2:X+TILE, y2:Y+TILE});
+    if (open(x-1,y)||open(x+1,y)||open(x,y-1)||open(x,y+1)||open(x-1,y-1)||open(x+1,y-1)||open(x-1,y+1)||open(x+1,y+1)) {
+      tileToInstance.set(y*GW+x, wallTiles.length);
+      wallTiles.push(y*GW+x);
+    }
   }
 }
 
@@ -230,7 +340,6 @@ function isWallAt(wx, wy) {
   return grid[gy*GW + gx] === 1;
 }
 
-// line of sight between two world points (grid DDA)
 function los(x0, y0, x1, y1) {
   let gx = (x0/TILE)|0, gy = (y0/TILE)|0;
   const tx = (x1/TILE)|0, ty = (y1/TILE)|0;
@@ -260,7 +369,6 @@ function floorTiles(minDistFrom = null, minD = 0) {
   return out;
 }
 
-// BFS distance field from a point (for exit placement)
 function bfsFrom(wx, wy) {
   const d = new Int32Array(GW*GH).fill(-1);
   const sx = (wx/TILE)|0, sy = (wy/TILE)|0;
@@ -280,103 +388,445 @@ function bfsFrom(wx, wy) {
   return d;
 }
 
+function collideCircle(x, y, r) {
+  const gx0 = ((x - r) / TILE) | 0, gx1 = ((x + r) / TILE) | 0;
+  const gy0 = ((y - r) / TILE) | 0, gy1 = ((y + r) / TILE) | 0;
+  for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++) {
+    if (gx<0||gy<0||gx>=GW||gy>=GH) return true;
+    if (!grid[gy*GW+gx]) continue;
+    const cx = clamp(x, gx*TILE, (gx+1)*TILE);
+    const cy = clamp(y, gy*TILE, (gy+1)*TILE);
+    if (dist(x, y, cx, cy) < r) return true;
+  }
+  return false;
+}
+
+// ---------- three.js scene ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x020409);
+scene.fog = new THREE.FogExp2(0x020409, 0.00135);
+
+const camera = new THREE.PerspectiveCamera(58, window.innerWidth/window.innerHeight, 5, 4000);
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.15, 0.55, 0.08);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// glow sprite texture
+function makeGlowTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(64,64,0,64,64,64);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.25, 'rgba(255,255,255,0.5)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad; g.fillRect(0,0,128,128);
+  return new THREE.CanvasTexture(c);
+}
+const glowTex = makeGlowTexture();
+function makeGlowSprite(color, size, opacity=1) {
+  const m = new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, opacity,
+    blending: THREE.AdditiveBlending, depthWrite: false });
+  const s = new THREE.Sprite(m);
+  s.scale.set(size, size, 1);
+  return s;
+}
+
+// ---- floor: sonar grid shader ----
+const MAXP = 10;
+const floorUniforms = {
+  uPings:    { value: Array.from({length: MAXP}, () => new THREE.Vector3(0,0,-1)) }, // x, z, radius
+  uPingCol:  { value: Array.from({length: MAXP}, () => new THREE.Color(0x58e6ff)) },
+  uPingA:    { value: new Float32Array(MAXP) },
+  uPlayer:   { value: new THREE.Vector2(0,0) },
+  uLampOn:   { value: 1.0 },
+  uTime:     { value: 0 },
+};
+const floorMat = new THREE.ShaderMaterial({
+  uniforms: floorUniforms,
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  vertexShader: `
+    varying vec3 vW;
+    void main() {
+      vec4 w = modelMatrix * vec4(position, 1.0);
+      vW = w.xyz;
+      gl_Position = projectionMatrix * viewMatrix * w;
+    }`,
+  fragmentShader: `
+    uniform vec3 uPings[${MAXP}];
+    uniform vec3 uPingCol[${MAXP}];
+    uniform float uPingA[${MAXP}];
+    uniform vec2 uPlayer;
+    uniform float uLampOn;
+    uniform float uTime;
+    varying vec3 vW;
+    void main() {
+      vec2 p = vW.xz;
+      // grid lines every TILE units
+      vec2 gpos = p / ${TILE.toFixed(1)};
+      vec2 gf = abs(fract(gpos - 0.5) - 0.5) / fwidth(gpos);
+      float line = 1.0 - min(min(gf.x, gf.y), 1.0);
+      // player lamp halo
+      float dp = distance(p, uPlayer);
+      float lamp = exp(-dp / 62.0) * 0.75 * uLampOn;
+      vec3 col = vec3(0.0);
+      float fill = 0.0;
+      for (int i = 0; i < ${MAXP}; i++) {
+        float r = uPings[i].z;
+        if (r < 0.0) continue;
+        float d = distance(p, uPings[i].xy);
+        float band = 1.0 - clamp(abs(d - r) / 26.0, 0.0, 1.0);
+        band = band * band * uPingA[i];
+        col += uPingCol[i] * band;
+        fill += band;
+      }
+      vec3 sonar = vec3(0.345, 0.902, 1.0);
+      vec3 outCol = sonar * (lamp * 0.5) * (0.25 + line * 0.75)
+                  + col * (0.35 + line * 0.85);
+      float alpha = clamp(lamp * 0.6 + fill, 0.0, 1.0);
+      gl_FragColor = vec4(outCol, alpha * 0.9);
+    }`,
+});
+const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(GW*TILE, GH*TILE), floorMat);
+floorMesh.rotation.x = -Math.PI/2;
+floorMesh.position.set(GW*TILE/2, 0.5, GH*TILE/2);
+scene.add(floorMesh);
+
+// solid dark floor beneath (catches silhouettes)
+const floorBase = new THREE.Mesh(
+  new THREE.PlaneGeometry(GW*TILE*2, GH*TILE*2),
+  new THREE.MeshBasicMaterial({ color: 0x01030a })
+);
+floorBase.rotation.x = -Math.PI/2;
+floorBase.position.set(GW*TILE/2, -0.5, GH*TILE/2);
+scene.add(floorBase);
+
+// ---- walls (instanced glowing voxels) ----
+let wallMesh = null;
+function buildWalls() {
+  if (wallMesh) { scene.remove(wallMesh); wallMesh.geometry.dispose(); wallMesh.material.dispose(); }
+  const geo = new THREE.BoxGeometry(TILE, WALLH, TILE);
+  const mat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  wallMesh = new THREE.InstancedMesh(geo, mat, wallTiles.length);
+  const M = new THREE.Matrix4();
+  for (let i = 0; i < wallTiles.length; i++) {
+    const idx = wallTiles[i];
+    const gx = idx % GW, gy = (idx / GW) | 0;
+    M.setPosition((gx+0.5)*TILE, WALLH/2, (gy+0.5)*TILE);
+    wallMesh.setMatrixAt(i, M);
+    wallMesh.setColorAt(i, COL.wallBase);
+  }
+  wallMesh.instanceMatrix.needsUpdate = true;
+  wallMesh.instanceColor.needsUpdate = true;
+  scene.add(wallMesh);
+}
+
+const tmpColor = new THREE.Color();
+function updateWallColors() {
+  const lampOn = state === S.PLAY && player.alive;
+  for (let i = 0; i < wallTiles.length; i++) {
+    const idx = wallTiles[i];
+    const rv = reveal[idx];
+    const gx = idx % GW, gy = (idx / GW) | 0;
+    let lamp = 0;
+    if (lampOn) {
+      const d = dist(player.x, player.y, (gx+0.5)*TILE, (gy+0.5)*TILE);
+      lamp = clamp(1 - d / 130, 0, 1) * 0.4;
+    }
+    const b = Math.max(rv, lamp);
+    tmpColor.copy(COL.wallBase).lerp(COL.sonar, b * 0.92);
+    wallMesh.setColorAt(i, tmpColor);
+  }
+  wallMesh.instanceColor.needsUpdate = true;
+}
+
+// ---- player drone ----
+const playerGroup = new THREE.Group();
+{
+  const body = new THREE.Mesh(
+    new THREE.ConeGeometry(6.5, 20, 4),
+    new THREE.MeshBasicMaterial({ color: 0xebf5fa })
+  );
+  body.rotation.x = Math.PI/2;   // point along +z, we rotate group
+  body.scale.y = 0.75;
+  playerGroup.add(body);
+  playerGroup.add(makeGlowSprite(0x58e6ff, 26, 0.3));
+}
+playerGroup.position.y = 11;
+scene.add(playerGroup);
+
+// ---- pings (gameplay + visual state) ----
+let pings = [];
+function firePing(x, y, opts = {}) {
+  pings.push({
+    x, y, r: 0, maxR: opts.maxR || 860, speed: opts.speed || 460,
+    color: opts.color || COL.sonar, strength: opts.strength || 1,
+    revealsWorld: opts.revealsWorld !== false,
+  });
+}
+
+// ---- cores ----
+let cores = [];
+const coreGeo = new THREE.OctahedronGeometry(7);
+function makeCore(x, y) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshBasicMaterial({ color: 0xffc94d, transparent: true, opacity: 0 });
+  const mesh = new THREE.Mesh(coreGeo, mat);
+  g.add(mesh);
+  const glow = makeGlowSprite(0xffc94d, 60, 0);
+  g.add(glow);
+  g.position.set(x, 13, y);
+  scene.add(g);
+  return { x, y, got: false, pulse: rand(TAU), revealT: 0, group: g, mat, glow, mesh };
+}
+
+// ---- hunters ----
+let hunters = [];
+function makeHunterMesh() {
+  const geo = new THREE.IcosahedronGeometry(12, 1);
+  const pos = geo.attributes.position;
+  const v = new THREE.Vector3();
+  const seen = new Map();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    const key = `${v.x.toFixed(3)},${v.y.toFixed(3)},${v.z.toFixed(3)}`;
+    if (!seen.has(key)) seen.set(key, 1 + rand(-0.25, 0.55));
+    const s = seen.get(key);
+    pos.setXYZ(i, v.x*s, v.y*s, v.z*s);
+  }
+  geo.computeVertexNormals();
+  const mat = new THREE.MeshBasicMaterial({ color: 0xff3b57, wireframe: true, transparent: true, opacity: 0 });
+  return new THREE.Mesh(geo, mat);
+}
+function makeHunter(x, y, depthNum) {
+  const g = new THREE.Group();
+  const mesh = makeHunterMesh();
+  g.add(mesh);
+  const glow = makeGlowSprite(0xff3b57, 26, 0);
+  g.add(glow);
+  g.position.set(x, 14, y);
+  scene.add(g);
+  return {
+    x, y, vx: 0, vy: 0, r: 13,
+    state: 'drift', tx: x, ty: y, stateT: rand(3),
+    revealT: 0, wanderA: rand(TAU), pingT: rand(2,5), huntT: 0,
+    spd: 1 + (depthNum-1)*0.04,
+    group: g, mesh, glow,
+  };
+}
+
+// ---- exit beacon ----
+const exitGroup = new THREE.Group();
+const exitBeam = new THREE.Mesh(
+  new THREE.CylinderGeometry(7, 11, 340, 16, 1, true),
+  new THREE.MeshBasicMaterial({ color: 0xb48cff, transparent: true, opacity: 0,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+);
+exitBeam.position.y = 170;
+exitGroup.add(exitBeam);
+const exitRing = new THREE.Mesh(
+  new THREE.TorusGeometry(16, 1.1, 8, 40),
+  new THREE.MeshBasicMaterial({ color: 0xb48cff, transparent: true, opacity: 0 })
+);
+exitRing.rotation.x = Math.PI/2;
+exitRing.position.y = 3;
+exitGroup.add(exitRing);
+const exitGlow = makeGlowSprite(0xb48cff, 90, 0);
+exitGlow.position.y = 12;
+exitGroup.add(exitGlow);
+scene.add(exitGroup);
+
+// ---- flares ----
+let flares = [];
+function makeFlareVis() {
+  const s = makeGlowSprite(0xffdc8c, 30, 0.9);
+  scene.add(s);
+  return s;
+}
+
+// ---- particles ----
+const PMAX = 900;
+const pGeo = new THREE.BufferGeometry();
+const pPos = new Float32Array(PMAX*3);
+const pCol = new Float32Array(PMAX*3);
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+const pMat = new THREE.PointsMaterial({ size: 3.2, vertexColors: true, transparent: true,
+  blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true });
+const pMesh = new THREE.Points(pGeo, pMat);
+pMesh.frustumCulled = false;
+scene.add(pMesh);
+let particles = [];
+function burst(x, y, color, n, spd = 120, life = 0.8, h = 12) {
+  for (let i = 0; i < n; i++) {
+    if (particles.length >= PMAX) break;
+    const a = rand(TAU), s = rand(spd*0.3, spd);
+    particles.push({ x, y, h: h + rand(-4, 10), vx: Math.cos(a)*s, vy: Math.sin(a)*s, vh: rand(-20, 55),
+      life: rand(life*0.5, life), maxLife: life, color });
+  }
+}
+
+// ---- ambient motes ----
+{
+  const N = 320;
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(N*3);
+  for (let i = 0; i < N; i++) {
+    pos[i*3]   = rand(GW*TILE);
+    pos[i*3+1] = rand(4, 120);
+    pos[i*3+2] = rand(GH*TILE);
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const mat = new THREE.PointsMaterial({ color: 0x58e6ff, size: 1.6, transparent: true, opacity: 0.28,
+    blending: THREE.AdditiveBlending, depthWrite: false });
+  const motes = new THREE.Points(geo, mat);
+  motes.frustumCulled = false;
+  scene.add(motes);
+  motes.onBeforeRender = () => {
+    const p = geo.attributes.position;
+    const t = performance.now() * 0.001;
+    for (let i = 0; i < N; i++) {
+      p.array[i*3+1] += Math.sin(t * 0.5 + i) * 0.02;
+    }
+    p.needsUpdate = true;
+  };
+}
+
 // ---------- game state ----------
 const S = { TITLE:0, PLAY:1, DEAD:2, CLEAR:3 };
 let state = S.TITLE;
-let stateT = 0;          // time in current state
-let depth = 1, score = 0, best = 0;
+let stateT = 0;
+let depth = 1, score = 0, best = 0, bestDepth = 1;
 try { best = +(localStorage.getItem('deepsignal_best') || 0); } catch(e) {}
-let bestDepth = 1;
 try { bestDepth = +(localStorage.getItem('deepsignal_bestdepth') || 1); } catch(e) {}
 
 const player = { x:0, y:0, vx:0, vy:0, r:9, angle:0, pingCd:0, moveNoiseT:0, alive:true, moving:false };
-let cam = { x:0, y:0, shake:0 };
-let pings = [], hunters = [], cores = [], flares = [], particles = [], soundEvents = [], ripples = [];
+const cam = { x:0, y:0, shake:0 };
+let soundEvents = [], ripples = [];
 let exit = { x:0, y:0, active:false, pulseT:0, revealT:0 };
 let flaresLeft = 3, coresTotal = 0, coresGot = 0;
-let heartbeatT = 0, timeScale = 1, levelTime = 0, calibT = 0, descendT = 0;
-let deathInfo = { x:0, y:0 };
+let heartbeatT = 0, timeScale = 1, levelTime = 0, calibT = 0, descendVis = 0;
 let clearBonus = 0;
-
-// contextual tutorial (depth 1, first run only per session)
-let hints = [];
 let shownTutorial = false;
+let hints = [];
 function queueHint(text, delay = 0) { hints.push({ text, t: -delay, life: 4.5 }); }
+
+// ---------- DOM ui ----------
+const $ = id => document.getElementById(id);
+const ui = {
+  title: $('title'), dead: $('dead'), clear: $('clear'), hud: $('hud'),
+  depthv: $('depthv'), scorev: $('scorev'), coresbox: $('coresbox'),
+  flaredots: $('flaredots'), hint: $('hint'), flash: $('flash'),
+  deadstats: $('deadstats'), deadbest: $('deadbest'), deadprompt: $('deadprompt'),
+  clearh: $('clearh'), clearsub: $('clearsub'), beststat: $('beststat'),
+};
+function refreshBestStat() {
+  ui.beststat.textContent = best > 0 ? `BEST SIGNAL ${best} · DEEPEST ${String(bestDepth).padStart(2,'0')}` : '';
+}
+refreshBestStat();
+function refreshHUD() {
+  ui.depthv.textContent = String(depth).padStart(2, '0');
+  const scoreText = String(score);
+  if (ui.scorev.textContent !== scoreText) {
+    ui.scorev.textContent = scoreText;
+    ui.scorev.classList.remove('bump');
+    void ui.scorev.offsetWidth;   // restart the transition
+    ui.scorev.classList.add('bump');
+    setTimeout(() => ui.scorev.classList.remove('bump'), 160);
+  }
+  ui.coresbox.innerHTML = '';
+  for (let i = 0; i < coresTotal; i++) {
+    const d = document.createElement('div');
+    d.className = 'corepip' + (i < coresGot ? ' got' : '');
+    ui.coresbox.appendChild(d);
+  }
+  ui.flaredots.innerHTML = '';
+  for (let i = 0; i < 3; i++) {
+    const d = document.createElement('div');
+    d.className = 'flaredot' + (i < flaresLeft ? ' has' : '');
+    ui.flaredots.appendChild(d);
+  }
+}
 
 // ---------- level setup ----------
 function startLevel() {
   genCave();
-  pings = []; flares = []; particles = []; soundEvents = []; ripples = [];
+  buildWalls();
+  pings = []; soundEvents = []; ripples = [];
+  particles = [];
+  flares.forEach(f => scene.remove(f.vis)); flares = [];
+  cores.forEach(c => scene.remove(c.group));
+  hunters.forEach(h => scene.remove(h.group));
+
   const tiles = floorTiles();
   const start = tiles[randi(0, tiles.length-1)];
   player.x = start.x; player.y = start.y;
   player.vx = player.vy = 0; player.alive = true; player.pingCd = 0;
   cam.x = player.x; cam.y = player.y; cam.shake = 0;
 
-  // exit: far from player by walk distance
-  bfsDist = bfsFrom(player.x, player.y);
+  const bfsDist = bfsFrom(player.x, player.y);
   let far = null, farD = -1;
   for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
     const d = bfsDist[y*GW+x];
     if (d > farD) { farD = d; far = {x:(x+0.5)*TILE, y:(y+0.5)*TILE}; }
   }
-  exit = { x: far.x, y: far.y, active:false, pulseT:0, revealT:0 };
+  exit = { x: far.x, y: far.y, active: false, pulseT: 0, revealT: 0 };
+  exitGroup.position.set(exit.x, 0, exit.y);
 
-  // cores
   coresTotal = 4 + Math.min(depth, 4);
   coresGot = 0;
   cores = [];
   const pool = floorTiles({x:player.x, y:player.y}, TILE*6);
   for (let i = 0; i < coresTotal; i++) {
-    let bestSpot = null, bestScore = -1;
+    let bestSpot = null, bestScore2 = -1;
     for (let tries = 0; tries < 40; tries++) {
       const c = pool[randi(0, pool.length-1)];
       let minD = dist(c.x, c.y, exit.x, exit.y);
       cores.forEach(o => minD = Math.min(minD, dist(c.x, c.y, o.x, o.y)));
-      if (minD > bestScore) { bestScore = minD; bestSpot = c; }
+      if (minD > bestScore2) { bestScore2 = minD; bestSpot = c; }
     }
-    cores.push({ x:bestSpot.x, y:bestSpot.y, got:false, pulse:rand(TAU), revealT:0 });
+    cores.push(makeCore(bestSpot.x, bestSpot.y));
   }
 
-  // hunters
   hunters = [];
   const hCount = 2 + Math.min(depth, 6) + ((depth > 4) ? 1 : 0);
   const hPool = floorTiles({x:player.x, y:player.y}, TILE*11);
   for (let i = 0; i < hCount; i++) {
-    const s = hPool[randi(0, hPool.length-1)];
-    hunters.push({
-      x:s.x, y:s.y, vx:0, vy:0, r:13,
-      state:'drift', tx:s.x, ty:s.y, stateT:rand(3),
-      revealT:0, wanderA:rand(TAU), pingT:rand(2,5), huntT:0,
-      spd: 1 + (depth-1)*0.04,
-    });
+    const s2 = hPool[randi(0, hPool.length-1)];
+    hunters.push(makeHunter(s2.x, s2.y, depth));
   }
 
   flaresLeft = 3;
   levelTime = 0;
-  calibT = 0.7;   // drone auto-calibration ping shortly after arrival
-  descendT = 1;   // fade in from black — sinking into the next depth
+  calibT = 0.7;
+  descendVis = 1;
   hints = [];
-  if (depth === 1 && !shownTutorial) {
+  ui.hint.classList.remove('show');
+  if (depth === 1 && !shownTutorial && state !== S.TITLE) {
     shownTutorial = true;
     queueHint('You are blind down here.', 1);
     queueHint('SPACE — send a sonar ping to see.', 5.5);
   }
+  refreshHUD();
 }
 
-// ---------- sound event (gameplay hearing) ----------
-function emitSound(x, y, loudness) {
-  soundEvents.push({ x, y, loud: loudness });
-}
-
-// ---------- pings ----------
-function firePing(x, y, opts = {}) {
-  pings.push({
-    x, y, r: 0, maxR: opts.maxR || 860, speed: opts.speed || 460,
-    color: opts.color || C.sonar, strength: opts.strength || 1,
-    revealsWorld: opts.revealsWorld !== false,
-  });
-}
+function emitSound(x, y, loudness) { soundEvents.push({ x, y, loud: loudness }); }
 
 function playerPing() {
   if (player.pingCd > 0 || !player.alive) return;
@@ -389,10 +839,10 @@ function playerPing() {
     queueHint('Amber lights hum in the dark. Collect them all — but every sound is heard.', 0.8);
 }
 
-// ---------- flares ----------
 function throwFlare(wx, wy) {
   if (flaresLeft <= 0 || !player.alive || state !== S.PLAY) return;
   flaresLeft--;
+  refreshHUD();
   const a = Math.atan2(wy - player.y, wx - player.x);
   const range = Math.min(dist(player.x, player.y, wx, wy), 460);
   flares.push({
@@ -400,21 +850,52 @@ function throwFlare(wx, wy) {
     vx: Math.cos(a)*520, vy: Math.sin(a)*520,
     travel: range, traveled: 0, landed: false,
     t: 0, pingsLeft: 4, nextPing: 0.4,
+    vis: makeFlareVis(),
   });
   AudioEngine.flareThrow();
 }
 
-// ---------- particles ----------
-function burst(x, y, color, n, spd = 120, life = 0.8) {
-  for (let i = 0; i < n; i++) {
-    const a = rand(TAU), s = rand(spd*0.3, spd);
-    particles.push({ x, y, vx:Math.cos(a)*s, vy:Math.sin(a)*s, life:rand(life*0.5, life), maxLife:life, color, size:rand(1,2.6) });
+function beginRun() {
+  depth = 1; score = 0;
+  startLevel();
+  state = S.PLAY; stateT = 0;
+  ui.title.classList.remove('show');
+  ui.dead.classList.remove('show');
+  ui.hud.classList.add('show');
+  AudioEngine.uiTick();
+  if (depth === 1 && !shownTutorial) {
+    shownTutorial = true;
+    queueHint('You are blind down here.', 1);
+    queueHint('SPACE — send a sonar ping to see.', 5.5);
   }
 }
 
-// ambient motes
-const motes = [];
-for (let i = 0; i < 90; i++) motes.push({ x:rand(2000), y:rand(2000), z:rand(0.25,0.9), a:rand(TAU), s:rand(0.4,1.4) });
+function killPlayer() {
+  player.alive = false;
+  state = S.DEAD; stateT = 0;
+  timeScale = 0.25;
+  cam.shake = 14;
+  AudioEngine.death();
+  burst(player.x, player.y, COL.sonar, 60, 260, 1.4);
+  burst(player.x, player.y, COL.hunter, 30, 160, 1.0);
+  firePing(player.x, player.y, { maxR: 700, speed: 520, color: COL.hunter, strength: 0.9 });
+  let newBest = false;
+  if (score > best) { best = score; newBest = true; try { localStorage.setItem('deepsignal_best', best); } catch(e) {} }
+  if (depth > bestDepth) { bestDepth = depth; try { localStorage.setItem('deepsignal_bestdepth', bestDepth); } catch(e) {} }
+  refreshBestStat();
+  ui.deadstats.textContent = `depth ${String(depth).padStart(2,'0')} · signal ${score}`;
+  ui.deadbest.classList.toggle('show', newBest && score > 0);
+  ui.deadprompt.style.visibility = 'hidden';
+  ui.flash.style.transition = 'none';
+  ui.flash.style.opacity = '0.35';
+  requestAnimationFrame(() => {
+    ui.flash.style.transition = 'opacity 0.5s ease';
+    ui.flash.style.opacity = '0';
+  });
+  setTimeout(() => ui.dead.classList.add('show'), 700);
+  setTimeout(() => { ui.deadprompt.style.visibility = 'visible'; }, 1500);
+  ui.hud.classList.remove('show');
+}
 
 // ---------- input ----------
 const keys = {};
@@ -423,32 +904,42 @@ window.addEventListener('keydown', e => {
   AudioEngine.init();
   if (keys[e.code]) return;
   keys[e.code] = true;
-  if (e.code === 'Space') {
-    if (state === S.PLAY) playerPing();
-  }
+  if (e.code === 'Space' && state === S.PLAY) playerPing();
   if (e.code === 'Enter') {
     if (state === S.TITLE) beginRun();
-    else if (state === S.DEAD && stateT > 1) beginRun();
+    else if (state === S.DEAD && stateT > 1.2) beginRun();
   }
 });
 window.addEventListener('keyup', e => { keys[e.code] = false; });
-canvas.addEventListener('mousedown', e => {
+
+const raycaster = new THREE.Raycaster();
+const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const ndc = new THREE.Vector2();
+const hitPoint = new THREE.Vector3();
+renderer.domElement.addEventListener('mousedown', e => {
   AudioEngine.init();
   if (state === S.TITLE) { beginRun(); return; }
-  if (state === S.DEAD && stateT > 1) { beginRun(); return; }
+  if (state === S.DEAD && stateT > 1.2) { beginRun(); return; }
   if (state === S.PLAY) {
-    const wx = e.clientX - W/2 + cam.x, wy = e.clientY - H/2 + cam.y;
-    throwFlare(wx, wy);
+    ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    if (raycaster.ray.intersectPlane(groundPlane, hitPoint)) {
+      throwFlare(hitPoint.x, hitPoint.z);
+    }
   }
 });
-let mouse = { x: 0, y: 0 };
-canvas.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
 
-function beginRun() {
-  depth = 1; score = 0;
-  startLevel();
-  state = S.PLAY; stateT = 0;
-  AudioEngine.uiTick();
+// ---------- title attract mode ----------
+let attractT = 0, attractAngle = 0;
+function updateTitle(dt) {
+  attractT -= dt;
+  attractAngle += dt * 0.07;
+  if (attractT <= 0) {
+    attractT = rand(1.2, 2.2);
+    const tiles = floorTiles();
+    const p = tiles[randi(0, tiles.length-1)];
+    firePing(p.x, p.y, { maxR: rand(300, 640), speed: 420, strength: rand(0.5, 0.95) });
+  }
 }
 
 // ---------- update ----------
@@ -457,91 +948,102 @@ function update(dt) {
   const sdt = dt * timeScale;
   timeScale = lerp(timeScale, 1, dt * 2.2);
 
-  // hints
   hints.forEach(h => h.t += dt);
-  if (hints.length && hints[0].t > hints[0].life) hints.shift();
-
-  if (state === S.TITLE) { updateTitle(dt); return; }
-  if (state === S.CLEAR) {
-    if (stateT > 2.4) { depth++; startLevel(); state = S.PLAY; stateT = 0; }
-    return;
-  }
-
-  levelTime += sdt;
-
-  // calibration ping: silent to hunters — the drone finding its bearings
-  if (calibT > 0) {
-    calibT -= sdt;
-    if (calibT <= 0) {
-      firePing(player.x, player.y, { maxR: 480, speed: 380, strength: 0.8 });
-      AudioEngine.ping();
+  if (hints.length) {
+    const h = hints[0];
+    if (h.t > h.life) { hints.shift(); ui.hint.classList.remove('show'); }
+    else if (h.t > 0 && !ui.hint.classList.contains('show')) {
+      ui.hint.textContent = h.text;
+      ui.hint.classList.add('show');
     }
   }
 
-  // ---- player ----
-  if (player.alive) {
-    let ix = 0, iy = 0;
-    if (keys['KeyW'] || keys['ArrowUp']) iy--;
-    if (keys['KeyS'] || keys['ArrowDown']) iy++;
-    if (keys['KeyA'] || keys['ArrowLeft']) ix--;
-    if (keys['KeyD'] || keys['ArrowRight']) ix++;
-    const mag = Math.hypot(ix, iy);
-    if (mag > 0) { ix /= mag; iy /= mag; }
-    const ACC = 900, MAXV = 172, FRIC = 6.5;
-    player.vx += ix * ACC * sdt;
-    player.vy += iy * ACC * sdt;
-    player.vx -= player.vx * FRIC * sdt;
-    player.vy -= player.vy * FRIC * sdt;
-    const v = Math.hypot(player.vx, player.vy);
-    if (v > MAXV) { player.vx = player.vx/v*MAXV; player.vy = player.vy/v*MAXV; }
-    player.moving = v > 30;
-    if (player.moving) player.angle = Math.atan2(player.vy, player.vx);
+  if (state === S.TITLE) updateTitle(dt);
+  if (state === S.CLEAR && stateT > 2.4) {
+    depth++;
+    startLevel();
+    state = S.PLAY; stateT = 0;
+    ui.clear.classList.remove('show');
+    refreshHUD();
+  }
 
-    // collide (per-axis, small radius)
-    let nx = player.x + player.vx * sdt;
-    if (!collideCircle(nx, player.y, player.r)) player.x = nx; else player.vx *= -0.15;
-    let ny = player.y + player.vy * sdt;
-    if (!collideCircle(player.x, ny, player.r)) player.y = ny; else player.vy *= -0.15;
+  if (state === S.PLAY || state === S.DEAD) {
+    levelTime += sdt;
 
-    // movement noise
-    if (player.moving) {
-      player.moveNoiseT -= sdt;
-      if (player.moveNoiseT <= 0) { player.moveNoiseT = 0.32; emitSound(player.x, player.y, 130); }
-      // thruster trail
-      if (Math.random() < sdt * 40) {
-        particles.push({ x:player.x - Math.cos(player.angle)*8 + rand(-2,2), y:player.y - Math.sin(player.angle)*8 + rand(-2,2),
-          vx:rand(-8,8), vy:rand(-8,8), life:rand(0.3,0.6), maxLife:0.6, color:C.sonar, size:rand(0.6,1.4) });
+    if (calibT > 0) {
+      calibT -= sdt;
+      if (calibT <= 0) {
+        firePing(player.x, player.y, { maxR: 480, speed: 380, strength: 0.8 });
+        AudioEngine.ping();
       }
     }
-    player.pingCd -= sdt;
 
-    // pickups
-    cores.forEach(c => {
-      if (!c.got && dist(player.x, player.y, c.x, c.y) < 22) {
-        c.got = true; coresGot++; score += 100;
-        AudioEngine.pickup();
-        burst(c.x, c.y, C.core, 26, 160, 0.9);
-        cam.shake = Math.max(cam.shake, 3);
-        firePing(c.x, c.y, { maxR: 240, speed: 380, color: C.core, strength: 0.7 });
-        if (coresGot === coresTotal) {
-          exit.active = true;
-          AudioEngine.beacon();
-          queueHint('The beacon wakes. Follow the violet signal down.', 0.4);
-        } else if (coresGot === 1 && depth === 1) {
-          queueHint('CLICK — throw a decoy flare. It sings, so they listen.', 1.2);
+    // ---- player ----
+    if (player.alive) {
+      let ix = 0, iy = 0;
+      if (keys['KeyW'] || keys['ArrowUp']) iy--;
+      if (keys['KeyS'] || keys['ArrowDown']) iy++;
+      if (keys['KeyA'] || keys['ArrowLeft']) ix--;
+      if (keys['KeyD'] || keys['ArrowRight']) ix++;
+      const mag = Math.hypot(ix, iy);
+      if (mag > 0) { ix /= mag; iy /= mag; }
+      const ACC = 900, MAXV = 172, FRIC = 6.5;
+      player.vx += ix * ACC * sdt;
+      player.vy += iy * ACC * sdt;
+      player.vx -= player.vx * FRIC * sdt;
+      player.vy -= player.vy * FRIC * sdt;
+      const v = Math.hypot(player.vx, player.vy);
+      if (v > MAXV) { player.vx = player.vx/v*MAXV; player.vy = player.vy/v*MAXV; }
+      player.moving = v > 30;
+      if (player.moving) player.angle = Math.atan2(player.vy, player.vx);
+
+      let nx = player.x + player.vx * sdt;
+      if (!collideCircle(nx, player.y, player.r)) player.x = nx; else player.vx *= -0.15;
+      let ny = player.y + player.vy * sdt;
+      if (!collideCircle(player.x, ny, player.r)) player.y = ny; else player.vy *= -0.15;
+
+      if (player.moving) {
+        player.moveNoiseT -= sdt;
+        if (player.moveNoiseT <= 0) { player.moveNoiseT = 0.32; emitSound(player.x, player.y, 130); }
+        if (Math.random() < sdt * 30) {
+          burst(player.x - Math.cos(player.angle)*10, player.y - Math.sin(player.angle)*10, COL.sonar, 1, 20, 0.5, 10);
         }
       }
-    });
+      player.pingCd -= sdt;
 
-    // exit
-    if (exit.active && dist(player.x, player.y, exit.x, exit.y) < 26) {
-      clearBonus = 250 + flaresLeft * 50;
-      score += clearBonus;
-      state = S.CLEAR; stateT = 0;
-      AudioEngine.descend();
-      burst(exit.x, exit.y, C.exit, 40, 220, 1.2);
-      firePing(exit.x, exit.y, { maxR: 1200, speed: 700, color: C.exit, strength: 1 });
-      return;
+      // pickups
+      cores.forEach(c => {
+        if (!c.got && dist(player.x, player.y, c.x, c.y) < 24) {
+          c.got = true; coresGot++; score += 100;
+          scene.remove(c.group);
+          AudioEngine.pickup();
+          burst(c.x, c.y, COL.core, 30, 160, 0.9);
+          cam.shake = Math.max(cam.shake, 3);
+          firePing(c.x, c.y, { maxR: 240, speed: 380, color: COL.core, strength: 0.7 });
+          refreshHUD();
+          if (coresGot === coresTotal) {
+            exit.active = true;
+            AudioEngine.beacon();
+            queueHint('The beacon wakes. Follow the violet signal down.', 0.4);
+          } else if (coresGot === 1 && depth === 1) {
+            queueHint('CLICK — throw a decoy flare. It sings, so they listen.', 1.2);
+          }
+        }
+      });
+
+      // exit
+      if (exit.active && dist(player.x, player.y, exit.x, exit.y) < 28) {
+        clearBonus = 250 + flaresLeft * 50;
+        score += clearBonus;
+        state = S.CLEAR; stateT = 0;
+        AudioEngine.descend();
+        burst(exit.x, exit.y, COL.exit, 50, 220, 1.2);
+        firePing(exit.x, exit.y, { maxR: 1200, speed: 700, color: COL.exit, strength: 1 });
+        ui.clearh.textContent = `DEPTH ${String(depth).padStart(2,'0')} CLEARED`;
+        ui.clearsub.textContent = `+${clearBonus} signal · descending…`;
+        ui.clear.classList.add('show');
+        refreshHUD();
+      }
     }
   }
 
@@ -551,7 +1053,6 @@ function update(dt) {
     const r0 = p.r;
     p.r += p.speed * sdt;
     if (p.revealsWorld) {
-      // reveal wall tiles the wavefront crossed this frame (with occlusion)
       const gx0 = Math.max(0, ((p.x - p.r) / TILE) | 0), gx1 = Math.min(GW-1, ((p.x + p.r) / TILE) | 0);
       const gy0 = Math.max(0, ((p.y - p.r) / TILE) | 0), gy1 = Math.min(GH-1, ((p.y + p.r) / TILE) | 0);
       for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++) {
@@ -560,7 +1061,6 @@ function update(dt) {
         const cx = (gx+0.5)*TILE, cy = (gy+0.5)*TILE;
         const d = dist(p.x, p.y, cx, cy);
         if (d >= r0 && d < p.r && d < p.maxR) {
-          // occlusion: ray to near face of the tile
           const ex = cx - (cx - p.x) * (TILE*0.55 / Math.max(d, 1));
           const ey = cy - (cy - p.y) * (TILE*0.55 / Math.max(d, 1));
           if (los(p.x, p.y, ex, ey)) {
@@ -569,7 +1069,6 @@ function update(dt) {
           }
         }
       }
-      // reveal entities
       const check = (e) => {
         const d = dist(p.x, p.y, e.x, e.y);
         if (d >= r0 && d < p.r && d < p.maxR && los(p.x, p.y, e.x, e.y)) e.revealT = Math.max(e.revealT, 1);
@@ -581,7 +1080,6 @@ function update(dt) {
     if (p.r > p.maxR) pings.splice(i, 1);
   }
 
-  // reveal fade
   for (let i = 0; i < reveal.length; i++) if (reveal[i] > 0) reveal[i] = Math.max(0, reveal[i] - sdt * 0.13);
 
   // ---- flares ----
@@ -593,17 +1091,23 @@ function update(dt) {
       f.traveled += step;
       if (isWallAt(nx, ny) || f.traveled >= f.travel) { f.landed = true; }
       else { f.x = nx; f.y = ny; }
-      particles.push({ x:f.x, y:f.y, vx:rand(-5,5), vy:rand(-5,5), life:0.4, maxLife:0.4, color:C.flare, size:1.2 });
+      if (Math.random() < 0.5) burst(f.x, f.y, COL.flare, 1, 10, 0.4, 12);
     } else {
       f.t += sdt; f.nextPing -= sdt;
       if (f.nextPing <= 0 && f.pingsLeft > 0) {
         f.pingsLeft--; f.nextPing = 1.0;
-        firePing(f.x, f.y, { maxR: 520, speed: 420, color: C.flare, strength: 0.8 });
+        firePing(f.x, f.y, { maxR: 520, speed: 420, color: COL.flare, strength: 0.8 });
         emitSound(f.x, f.y, 780);
         AudioEngine.flarePing();
       }
-      if (f.pingsLeft <= 0 && f.nextPing <= -0.5) flares.splice(i, 1);
+      if (f.pingsLeft <= 0 && f.nextPing <= -0.5) {
+        scene.remove(f.vis);
+        flares.splice(i, 1);
+        continue;
+      }
     }
+    f.vis.position.set(f.x, 12, f.y);
+    f.vis.material.opacity = 0.55 + 0.45 * Math.sin(performance.now() * 0.02);
   }
 
   // ---- hunters ----
@@ -613,22 +1117,19 @@ function update(dt) {
     h.revealT = Math.max(0, h.revealT - sdt * 0.45);
     h.pingT -= sdt;
 
-    // hearing
     soundEvents.forEach(ev => {
       const d = dist(h.x, h.y, ev.x, ev.y);
       if (d < ev.loud) {
-        // player sounds very close → hunt
         if (d < 180 && ev.loud <= 200) { h.state = 'hunt'; h.huntT = 3.2; }
         else if (h.state !== 'hunt') { h.state = 'seek'; h.tx = ev.x + rand(-14,14); h.ty = ev.y + rand(-14,14); h.stateT = 0; }
-        else if (h.state === 'hunt' && ev.loud > 400) { /* loud decoys can break a hunt */ 
+        else if (h.state === 'hunt' && ev.loud > 400) {
           if (Math.random() < 0.65) { h.state = 'seek'; h.huntT = 0; h.tx = ev.x; h.ty = ev.y; h.stateT = 0; }
         }
       }
     });
 
-    // proximity sense: player very close and moving
     const pd = dist(h.x, h.y, player.x, player.y);
-    if (player.alive && pd < 95 && player.moving && h.state !== 'hunt') {
+    if (state === S.PLAY && player.alive && pd < 95 && player.moving && h.state !== 'hunt') {
       h.state = 'hunt'; h.huntT = 3.2;
       AudioEngine.shriek();
     }
@@ -644,7 +1145,6 @@ function update(dt) {
       spd = 105;
       if (dist(h.x, h.y, h.tx, h.ty) < 20 || h.stateT > 7) {
         h.state = 'drift'; h.stateT = 0;
-        // arrival ripple + listen ping
         if (h.pingT < 0.5) h.pingT = 0.6;
       }
     } else if (h.state === 'hunt') {
@@ -663,21 +1163,18 @@ function update(dt) {
     let ny = h.y + h.vy * sdt;
     if (!collideCircle(h.x, ny, h.r * 0.7)) h.y = ny; else { h.vy *= -0.4; h.wanderA += rand(1.2, 2.4); }
 
-    // hunters ping softly while seeking/hunting — you hear where they are
     if ((h.state === 'seek' || h.state === 'hunt') && h.pingT <= 0) {
       h.pingT = h.state === 'hunt' ? rand(0.8, 1.2) : rand(1.6, 2.6);
-      ripples.push({ x:h.x, y:h.y, r:0, maxR: h.state==='hunt' ? 200 : 130, color:C.hunter, a: h.state==='hunt'?0.7:0.4 });
+      ripples.push({ x:h.x, y:h.y, r:0, maxR: h.state==='hunt' ? 200 : 130, color:COL.hunter, a: h.state==='hunt'?0.7:0.4 });
       if (pd < 900) AudioEngine.hunterPing();
       h.revealT = Math.max(h.revealT, 0.55);
     }
 
-    // kill
-    if (player.alive && pd < h.r + player.r - 2) killPlayer(h);
+    if (state === S.PLAY && player.alive && pd < h.r + player.r - 2) killPlayer();
   });
   soundEvents = [];
 
-  // heartbeat by proximity
-  if (player.alive && nearestHunter < 380) {
+  if (state === S.PLAY && player.alive && nearestHunter < 380) {
     heartbeatT -= sdt;
     if (heartbeatT <= 0) {
       heartbeatT = lerp(0.42, 1.25, clamp((nearestHunter - 90) / 290, 0, 1));
@@ -686,520 +1183,183 @@ function update(dt) {
     }
   }
 
-  // entity reveals fade
   cores.forEach(c => { c.revealT = Math.max(0, c.revealT - sdt * 0.35); c.pulse += sdt * 2.4; });
   exit.revealT = Math.max(0, exit.revealT - sdt * 0.3);
   exit.pulseT += sdt;
   if (exit.active && exit.pulseT > 2.2) {
     exit.pulseT = 0;
-    ripples.push({ x:exit.x, y:exit.y, r:0, maxR:340, color:C.exit, a:0.8, thick:2 });
+    ripples.push({ x:exit.x, y:exit.y, r:0, maxR:340, color:COL.exit, a:0.8 });
   }
 
-  // ripples (cosmetic rings)
   for (let i = ripples.length - 1; i >= 0; i--) {
     const r = ripples[i];
     r.r += 200 * sdt;
     if (r.r > r.maxR) ripples.splice(i, 1);
   }
 
-  // particles
   for (let i = particles.length - 1; i >= 0; i--) {
     const p = particles[i];
-    p.x += p.vx * sdt; p.y += p.vy * sdt;
-    p.vx *= (1 - 2*sdt); p.vy *= (1 - 2*sdt);
+    p.x += p.vx * sdt; p.y += p.vy * sdt; p.h += p.vh * sdt;
+    p.vx *= (1 - 2*sdt); p.vy *= (1 - 2*sdt); p.vh -= 30 * sdt;
     p.life -= sdt;
-    if (p.life <= 0) particles.splice(i, 1);
+    if (p.life <= 0 || p.h < 1) particles.splice(i, 1);
   }
 
-  // camera
   cam.x = lerp(cam.x, player.x, 1 - Math.pow(0.0018, dt));
   cam.y = lerp(cam.y, player.y, 1 - Math.pow(0.0018, dt));
   cam.shake = Math.max(0, cam.shake - dt * 9);
-
-  // death timeout → title of dead
-  if (state === S.DEAD && !player.alive) { /* handled in render */ }
 }
 
-function collideCircle(x, y, r) {
-  const gx0 = ((x - r) / TILE) | 0, gx1 = ((x + r) / TILE) | 0;
-  const gy0 = ((y - r) / TILE) | 0, gy1 = ((y + r) / TILE) | 0;
-  for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++) {
-    if (gx<0||gy<0||gx>=GW||gy>=GH) return true;
-    if (!grid[gy*GW+gx]) continue;
-    const cx = clamp(x, gx*TILE, (gx+1)*TILE);
-    const cy = clamp(y, gy*TILE, (gy+1)*TILE);
-    if (dist(x, y, cx, cy) < r) return true;
+// ---------- render sync ----------
+const camTarget = new THREE.Vector3();
+function syncScene(t) {
+  // player
+  playerGroup.visible = state !== S.TITLE && player.alive;
+  playerGroup.position.x = player.x;
+  playerGroup.position.z = player.y;
+  playerGroup.position.y = 11 + Math.sin(t * 0.003) * 1.5;
+  playerGroup.rotation.y = -player.angle;
+
+  // walls + floor uniforms
+  updateWallColors();
+  floorUniforms.uPlayer.value.set(player.x, player.y);
+  floorUniforms.uLampOn.value = (state !== S.TITLE && player.alive) ? 1 : 0;
+  floorUniforms.uTime.value = t * 0.001;
+  // pack pings + ripples into floor shader slots
+  let slot = 0;
+  for (const p of pings) {
+    if (slot >= MAXP) break;
+    floorUniforms.uPings.value[slot].set(p.x, p.y, p.r);
+    floorUniforms.uPingCol.value[slot].copy(p.color);
+    floorUniforms.uPingA.value[slot] = (1 - p.r / p.maxR) * 0.85;
+    slot++;
   }
-  return false;
-}
-
-function killPlayer(hunter) {
-  player.alive = false;
-  deathInfo.x = player.x; deathInfo.y = player.y;
-  state = S.DEAD; stateT = 0;
-  timeScale = 0.25;
-  cam.shake = 14;
-  AudioEngine.death();
-  burst(player.x, player.y, C.sonar, 50, 260, 1.4);
-  burst(player.x, player.y, C.hunter, 24, 160, 1.0);
-  firePing(player.x, player.y, { maxR: 700, speed: 520, color: C.hunter, strength: 0.9 });
-  if (score > best) { best = score; try { localStorage.setItem('deepsignal_best', best); } catch(e) {} }
-  if (depth > bestDepth) { bestDepth = depth; try { localStorage.setItem('deepsignal_bestdepth', bestDepth); } catch(e) {} }
-}
-
-// ---------- title ----------
-let titlePings = [];
-let titlePingT = 0;
-function updateTitle(dt) {
-  titlePingT -= dt;
-  if (titlePingT <= 0) {
-    titlePingT = rand(1.4, 2.6);
-    titlePings.push({ x: W/2 + rand(-W*0.3, W*0.3), y: H/2 + rand(-H*0.25, H*0.25), r: 0, maxR: rand(240, 480) });
+  for (const r of ripples) {
+    if (slot >= MAXP) break;
+    floorUniforms.uPings.value[slot].set(r.x, r.y, r.r);
+    floorUniforms.uPingCol.value[slot].copy(r.color);
+    floorUniforms.uPingA.value[slot] = (1 - r.r / r.maxR) * r.a * 0.7;
+    slot++;
   }
-  for (let i = titlePings.length - 1; i >= 0; i--) {
-    titlePings[i].r += 130 * dt;
-    if (titlePings[i].r > titlePings[i].maxR) titlePings.splice(i, 1);
-  }
-}
-
-// ---------- render ----------
-function render(t) {
-  ctx.fillStyle = C.bg;
-  ctx.fillRect(0, 0, W, H);
-
-  if (state === S.TITLE) { renderTitle(t); renderVignette(); return; }
-
-  const shx = (Math.random()-0.5) * cam.shake, shy = (Math.random()-0.5) * cam.shake;
-  const ox = W/2 - cam.x + shx, oy = H/2 - cam.y + shy;
-  ctx.save();
-  ctx.translate(ox, oy);
-
-  // motes (parallax dust)
-  ctx.globalCompositeOperation = 'lighter';
-  motes.forEach(m => {
-    const mx = ((m.x - cam.x * m.z) % 2000 + 2000) % 2000 + cam.x - 1000;
-    const my = ((m.y - cam.y * m.z) % 2000 + 2000) % 2000 + cam.y - 1000;
-    m.a += 0.002 * m.s;
-    const tw = 0.5 + 0.5 * Math.sin(m.a * 3);
-    ctx.fillStyle = `rgba(${C.sonar},${0.028 * m.z * tw})`;
-    ctx.beginPath(); ctx.arc(mx + Math.sin(m.a)*6, my + Math.cos(m.a*0.7)*6, m.s, 0, TAU); ctx.fill();
-  });
-
-  // wall edges (revealed + lamp)
-  const vx0 = cam.x - W/2 - TILE*2, vx1 = cam.x + W/2 + TILE*2;
-  const vy0 = cam.y - H/2 - TILE*2, vy1 = cam.y + H/2 + TILE*2;
-  ctx.lineCap = 'round';
-  for (let k = 0; k < edges.length; k++) {
-    const e = edges[k];
-    if (e.x2 < vx0 || e.x1 > vx1 || e.y2 < vy0 || e.y1 > vy1) continue;
-    const mx = (e.x1 + e.x2) / 2, my = (e.y1 + e.y2) / 2;
-    const dLamp = dist(player.x, player.y, mx, my);
-    const lampA = player.alive ? clamp(1 - dLamp / 120, 0, 1) * 0.55 : 0;
-    const a = Math.max(reveal[e.i], lampA);
-    if (a < 0.015) continue;
-    // wide soft pass
-    ctx.strokeStyle = `rgba(${C.sonar},${a * 0.22})`;
-    ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.moveTo(e.x1, e.y1); ctx.lineTo(e.x2, e.y2); ctx.stroke();
-    // crisp pass
-    ctx.strokeStyle = `rgba(${C.sonar},${a * 0.85})`;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.moveTo(e.x1, e.y1); ctx.lineTo(e.x2, e.y2); ctx.stroke();
-  }
-
-  // ping rings
-  pings.forEach(p => {
-    const fade = 1 - p.r / p.maxR;
-    ctx.strokeStyle = `rgba(${p.color},${fade * 0.5})`;
-    ctx.lineWidth = 2.2;
-    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.stroke();
-    ctx.strokeStyle = `rgba(${p.color},${fade * 0.16})`;
-    ctx.lineWidth = 9;
-    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.stroke();
-    if (p.r > 14) {
-      ctx.strokeStyle = `rgba(${p.color},${fade * 0.2})`;
-      ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.r - 12, 0, TAU); ctx.stroke();
-    }
-  });
-
-  // cosmetic ripples
-  ripples.forEach(r => {
-    const fade = (1 - r.r / r.maxR) * r.a;
-    ctx.strokeStyle = `rgba(${r.color},${fade * 0.55})`;
-    ctx.lineWidth = r.thick || 1.5;
-    ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, TAU); ctx.stroke();
-  });
+  for (; slot < MAXP; slot++) floorUniforms.uPings.value[slot].z = -1;
 
   // cores
   cores.forEach(c => {
     if (c.got) return;
     const dp = dist(player.x, player.y, c.x, c.y);
-    const hum = clamp(1 - dp / 620, 0, 1) * 0.4;             // faint hum through the dark
+    const hum = (state !== S.TITLE) ? clamp(1 - dp / 620, 0, 1) * 0.4 : 0.25;
     const a = clamp(Math.max(c.revealT, hum), 0, 1);
-    if (a < 0.02) return;
-    const pulse = 0.75 + 0.25 * Math.sin(c.pulse);
-    const g = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, 26 * pulse);
-    g.addColorStop(0, `rgba(${C.core},${a * 0.9})`);
-    g.addColorStop(0.3, `rgba(${C.core},${a * 0.35})`);
-    g.addColorStop(1, `rgba(${C.core},0)`);
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(c.x, c.y, 26 * pulse, 0, TAU); ctx.fill();
-    ctx.fillStyle = `rgba(255,240,210,${a})`;
-    ctx.beginPath(); ctx.arc(c.x, c.y, 3.2, 0, TAU); ctx.fill();
-    // tiny rotating diamond
-    ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.pulse * 0.5);
-    ctx.strokeStyle = `rgba(${C.core},${a * 0.8})`;
-    ctx.lineWidth = 1.2;
-    ctx.strokeRect(-6.5, -6.5, 13, 13);
-    ctx.restore();
-  });
-
-  // exit beacon
-  {
-    const a = Math.max(exit.revealT, exit.active ? 0.9 : 0);
-    if (a > 0.02) {
-      const pulse = 0.8 + 0.2 * Math.sin(t * 0.004);
-      const col = C.exit;
-      const g = ctx.createRadialGradient(exit.x, exit.y, 0, exit.x, exit.y, 40 * pulse);
-      g.addColorStop(0, `rgba(${col},${a * 0.75})`);
-      g.addColorStop(1, `rgba(${col},0)`);
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(exit.x, exit.y, 40 * pulse, 0, TAU); ctx.fill();
-      ctx.save(); ctx.translate(exit.x, exit.y); ctx.rotate(t * 0.0012);
-      ctx.strokeStyle = `rgba(${col},${a})`;
-      ctx.lineWidth = 1.6;
-      ctx.strokeRect(-11, -11, 22, 22);
-      ctx.rotate(Math.PI / 4);
-      ctx.strokeStyle = `rgba(${col},${a * 0.5})`;
-      ctx.strokeRect(-11, -11, 22, 22);
-      ctx.restore();
-    }
-  }
-
-  // flares
-  flares.forEach(f => {
-    ctx.fillStyle = `rgba(${C.flare},0.95)`;
-    ctx.beginPath(); ctx.arc(f.x, f.y, 3, 0, TAU); ctx.fill();
-    const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, 18);
-    g.addColorStop(0, `rgba(${C.flare},0.5)`); g.addColorStop(1, `rgba(${C.flare},0)`);
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(f.x, f.y, 18, 0, TAU); ctx.fill();
+    const pulse = 0.8 + 0.2 * Math.sin(c.pulse);
+    c.mat.opacity = a;
+    c.glow.material.opacity = a * 0.75 * pulse;
+    c.mesh.rotation.y = c.pulse * 0.6;
+    c.mesh.rotation.x = c.pulse * 0.3;
+    c.group.position.y = 13 + Math.sin(c.pulse * 0.8) * 2.5;
   });
 
   // hunters
   hunters.forEach(h => {
+    h.group.position.x = h.x;
+    h.group.position.z = h.y;
+    h.group.position.y = 14 + Math.sin(t * 0.002 + h.wanderA) * 2;
+    h.mesh.rotation.y += 0.004;
+    h.mesh.rotation.x = Math.sin(t * 0.001 + h.wanderA) * 0.3;
     const dp = dist(player.x, player.y, h.x, h.y);
-    const lureA = clamp(1 - dp / 330, 0, 1) * (h.state === 'hunt' ? 1 : 0.55);
+    const lureA = (state !== S.TITLE) ? clamp(1 - dp / 330, 0, 1) * (h.state === 'hunt' ? 1 : 0.55) : 0;
     const bodyA = clamp(Math.max(h.revealT, lureA * 0.35), 0, 1);
-    // lure — a single hateful point of red light, always faintly there when close
-    if (lureA > 0.02) {
-      const flick = 0.8 + 0.2 * Math.sin(t * 0.01 + h.wanderA * 7);
-      ctx.fillStyle = `rgba(${C.hunter},${lureA * flick})`;
-      ctx.beginPath(); ctx.arc(h.x, h.y, 2.4, 0, TAU); ctx.fill();
-      const g = ctx.createRadialGradient(h.x, h.y, 0, h.x, h.y, 16);
-      g.addColorStop(0, `rgba(${C.hunter},${lureA * 0.4 * flick})`);
-      g.addColorStop(1, `rgba(${C.hunter},0)`);
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(h.x, h.y, 16, 0, TAU); ctx.fill();
-    }
-    if (bodyA > 0.02) {
-      // jagged blind thing
-      ctx.save(); ctx.translate(h.x, h.y);
-      const spikes = 9;
-      ctx.rotate(h.wanderA * 0.4 + t * 0.0006);
-      ctx.strokeStyle = `rgba(${C.hunter},${bodyA * 0.85})`;
-      ctx.fillStyle = `rgba(${C.hunter},${bodyA * 0.12})`;
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      for (let s = 0; s <= spikes; s++) {
-        const a2 = s / spikes * TAU;
-        const rr = h.r * (s % 2 === 0 ? 1.35 : 0.75) * (1 + 0.1 * Math.sin(t * 0.006 + s));
-        const px = Math.cos(a2) * rr, py = Math.sin(a2) * rr;
-        s === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
-      }
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.restore();
-    }
+    const flick = 0.8 + 0.2 * Math.sin(t * 0.01 + h.wanderA * 7);
+    h.mesh.material.opacity = bodyA * 0.9;
+    h.glow.material.opacity = Math.max(lureA * flick, bodyA * 0.4);
   });
+
+  // exit
+  {
+    const a = Math.max(exit.revealT, exit.active ? 0.85 : 0);
+    const pulse = 0.8 + 0.2 * Math.sin(t * 0.004);
+    exitBeam.material.opacity = a * 0.30 * pulse;
+    exitRing.material.opacity = a * 0.9;
+    exitRing.rotation.z = t * 0.0012;
+    exitRing.scale.setScalar(1 + 0.12 * Math.sin(t * 0.003));
+    exitGlow.material.opacity = a * 0.8 * pulse;
+  }
 
   // particles
-  particles.forEach(p => {
-    const a = clamp(p.life / p.maxLife, 0, 1);
-    ctx.fillStyle = `rgba(${p.color},${a * 0.8})`;
-    ctx.beginPath(); ctx.arc(p.x, p.y, p.size * a + 0.3, 0, TAU); ctx.fill();
-  });
-
-  // player
-  if (player.alive) {
-    const g = ctx.createRadialGradient(player.x, player.y, 0, player.x, player.y, 60);
-    g.addColorStop(0, `rgba(${C.sonar},0.13)`);
-    g.addColorStop(1, `rgba(${C.sonar},0)`);
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(player.x, player.y, 60, 0, TAU); ctx.fill();
-    ctx.save();
-    ctx.translate(player.x, player.y);
-    ctx.rotate(player.angle);
-    ctx.strokeStyle = `rgba(${C.white},0.95)`;
-    ctx.fillStyle = `rgba(${C.sonar},0.25)`;
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(9, 0); ctx.lineTo(-7, -6); ctx.lineTo(-4, 0); ctx.lineTo(-7, 6);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.restore();
-    // ping cooldown ring
-    if (player.pingCd > 0) {
-      const f = 1 - player.pingCd / 0.9;
-      ctx.strokeStyle = `rgba(${C.sonar},0.35)`;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(player.x, player.y, 15, -Math.PI/2, -Math.PI/2 + TAU * f); ctx.stroke();
+  {
+    let n = 0;
+    for (const p of particles) {
+      const a = clamp(p.life / p.maxLife, 0, 1);
+      pPos[n*3] = p.x; pPos[n*3+1] = p.h; pPos[n*3+2] = p.y;
+      pCol[n*3] = p.color.r * a; pCol[n*3+1] = p.color.g * a; pCol[n*3+2] = p.color.b * a;
+      n++;
     }
+    pGeo.setDrawRange(0, n);
+    pGeo.attributes.position.needsUpdate = true;
+    pGeo.attributes.color.needsUpdate = true;
   }
 
-  ctx.globalCompositeOperation = 'source-over';
-  ctx.restore();
-
-  // exit direction chevron (screen edge)
-  if (exit.active && player.alive && state === S.PLAY) {
-    const dx = exit.x - player.x, dy = exit.y - player.y;
-    const d = Math.hypot(dx, dy);
-    if (d > 260) {
-      const a = Math.atan2(dy, dx);
-      const ex = W/2 + Math.cos(a) * (Math.min(W, H) * 0.38);
-      const ey = H/2 + Math.sin(a) * (Math.min(W, H) * 0.38);
-      const pulse = 0.55 + 0.45 * Math.sin(t * 0.006);
-      ctx.save(); ctx.translate(ex, ey); ctx.rotate(a);
-      ctx.strokeStyle = `rgba(${C.exit},${0.7 * pulse})`;
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(-6, -7); ctx.lineTo(4, 0); ctx.lineTo(-6, 7); ctx.stroke();
-      ctx.restore();
-    }
+  // camera
+  if (state === S.TITLE) {
+    const cx = GW*TILE/2, cz = GH*TILE/2;
+    camera.position.set(
+      cx + Math.cos(attractAngle) * 520,
+      330,
+      cz + Math.sin(attractAngle) * 520
+    );
+    camTarget.set(cx, 0, cz);
+  } else {
+    const shx = (Math.random()-0.5) * cam.shake, shz = (Math.random()-0.5) * cam.shake;
+    camera.position.set(cam.x + shx, 330, cam.y + 235 + shz);
+    camTarget.set(cam.x + shx, 6, cam.y + shz);
   }
+  camera.lookAt(camTarget);
 
-  renderHUD(t);
-  renderVignette();
-
-  // descent fade-in
-  if (descendT > 0 && state === S.PLAY) {
-    descendT = Math.max(0, descendT - 0.011);
-    ctx.fillStyle = `rgba(1,2,6,${descendT * 0.9})`;
-    ctx.fillRect(0, 0, W, H);
-  }
-
-  // state overlays
-  if (state === S.DEAD) renderDead(t);
-  if (state === S.CLEAR) renderClear(t);
-}
-
-function renderVignette() {
-  const g = ctx.createRadialGradient(W/2, H/2, Math.min(W,H) * 0.32, W/2, H/2, Math.max(W,H) * 0.74);
-  g.addColorStop(0, 'rgba(2,4,9,0)');
-  g.addColorStop(1, 'rgba(1,2,6,0.82)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, W, H);
-}
-
-function renderHUD(t) {
-  ctx.textBaseline = 'middle';
-  // depth
-  ctx.font = `600 11px ${FONT_M}`;
-  ctx.fillStyle = `rgba(${C.sonar},0.55)`;
-  ctx.textAlign = 'left';
-  ctx.fillText('DEPTH', 26, 30);
-  ctx.font = `20px ${FONT_D}`;
-  ctx.fillStyle = `rgba(${C.white},0.9)`;
-  ctx.fillText(String(depth).padStart(2, '0'), 26, 52);
-
-  // score
-  ctx.font = `600 11px ${FONT_M}`;
-  ctx.fillStyle = `rgba(${C.sonar},0.55)`;
-  ctx.textAlign = 'right';
-  ctx.fillText('SIGNAL', W - 26, 30);
-  ctx.font = `20px ${FONT_D}`;
-  ctx.fillStyle = `rgba(${C.white},0.9)`;
-  ctx.fillText(String(score), W - 26, 52);
-
-  // cores
-  ctx.textAlign = 'center';
-  const cw = 18;
-  const cx0 = W/2 - (coresTotal - 1) * cw / 2;
-  for (let i = 0; i < coresTotal; i++) {
-    const got = i < coresGot;
-    ctx.save();
-    ctx.translate(cx0 + i * cw, 34);
-    ctx.rotate(Math.PI / 4);
-    if (got) {
-      ctx.fillStyle = `rgba(${C.core},0.95)`;
-      ctx.fillRect(-4, -4, 8, 8);
-    } else {
-      ctx.strokeStyle = `rgba(${C.core},0.35)`;
-      ctx.lineWidth = 1.2;
-      ctx.strokeRect(-4, -4, 8, 8);
-    }
-    ctx.restore();
-  }
-
-  // flares
-  for (let i = 0; i < 3; i++) {
-    const has = i < flaresLeft;
-    ctx.fillStyle = has ? `rgba(${C.flare},0.9)` : `rgba(${C.flare},0.18)`;
-    ctx.beginPath(); ctx.arc(W/2 - 20 + i * 20, H - 34, 3.4, 0, TAU); ctx.fill();
-    if (has) {
-      const g = ctx.createRadialGradient(W/2 - 20 + i*20, H-34, 0, W/2 - 20 + i*20, H-34, 9);
-      g.addColorStop(0, `rgba(${C.flare},0.35)`); g.addColorStop(1, `rgba(${C.flare},0)`);
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(W/2 - 20 + i*20, H-34, 9, 0, TAU); ctx.fill();
-    }
-  }
-  ctx.font = `600 10px ${FONT_M}`;
-  ctx.fillStyle = `rgba(${C.flare},0.4)`;
-  ctx.fillText('DECOYS · CLICK', W/2, H - 18);
-
-  // hint
-  if (hints.length && hints[0].t > 0) {
-    const h = hints[0];
-    const fadeIn = clamp(h.t / 0.5, 0, 1);
-    const fadeOut = clamp((h.life - h.t) / 0.5, 0, 1);
-    const a = Math.min(fadeIn, fadeOut);
-    ctx.font = `600 13px ${FONT_M}`;
-    ctx.fillStyle = `rgba(${C.white},${a * 0.85})`;
-    ctx.fillText(h.text, W/2, H - 76);
+  // descent fade (dim bloom + scene via renderer clear... use fog density pulse)
+  if (descendVis > 0 && state === S.PLAY) {
+    descendVis = Math.max(0, descendVis - 0.011);
+    renderer.domElement.style.filter = `brightness(${1 - descendVis * 0.9})`;
+  } else if (renderer.domElement.style.filter) {
+    renderer.domElement.style.filter = '';
   }
 }
 
-function renderTitle(t) {
-  // ambient rings
-  ctx.globalCompositeOperation = 'lighter';
-  titlePings.forEach(p => {
-    const fade = 1 - p.r / p.maxR;
-    ctx.strokeStyle = `rgba(${C.sonar},${fade * 0.18})`;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.stroke();
-  });
-  // drifting motes
-  motes.forEach((m, i) => {
-    const mx = (m.x + t * 0.004 * m.z) % W;
-    const my = (m.y + Math.sin(t * 0.0004 + i) * 20) % H;
-    ctx.fillStyle = `rgba(${C.sonar},${0.05 * m.z})`;
-    ctx.beginPath(); ctx.arc(mx, my, m.s, 0, TAU); ctx.fill();
-  });
-  ctx.globalCompositeOperation = 'source-over';
+// ---------- boot ----------
+window.DS = {
+  get player() { return player; }, get hunters() { return hunters; },
+  get cores() { return cores; }, get exit() { return exit; },
+  get state() { return state; }, get score() { return score; },
+  get depth() { return depth; }, get flares() { return flares; },
+  get coresGot() { return coresGot; }, get coresTotal() { return coresTotal; },
+  update, firePing, throwFlare, playerPing, keys, emitSound,
+};
 
-  const cy = H * 0.40;
-  const ms = Math.min(13, W * 0.030);   // mono text size, scales down on narrow screens
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+startLevel();   // attract-mode world behind the title
 
-  // eyebrow
-  ctx.font = `600 ${Math.min(12, W*0.026)}px ${FONT_M}`;
-  ctx.fillStyle = `rgba(${C.sonar},0.6)`;
-  ctx.fillText('—  A N   E C H O L O C A T I O N   D E S C E N T  —', W/2, cy - 64);
-
-  // title with breathing glow
-  const breathe = 0.85 + 0.15 * Math.sin(t * 0.0016);
-  ctx.font = `${Math.min(64, W * 0.07)}px ${FONT_D}`;
-  ctx.shadowColor = `rgba(${C.sonar},${0.75 * breathe})`;
-  ctx.shadowBlur = 26 * breathe;
-  ctx.fillStyle = `rgba(${C.white},0.96)`;
-  ctx.fillText('DEEP SIGNAL', W/2, cy);
-  ctx.shadowBlur = 0;
-
-  // controls
-  ctx.font = `600 ${ms}px ${FONT_M}`;
-  const rows = [
-    ['WASD / ARROWS', 'move'],
-    ['SPACE', 'sonar ping — your only sight'],
-    ['CLICK', 'throw a decoy flare'],
-  ];
-  rows.forEach((r, i) => {
-    const y = cy + 72 + i * 26;
-    ctx.textAlign = 'right';
-    ctx.fillStyle = `rgba(${C.white},0.9)`;
-    ctx.fillText(r[0], W/2 - 12, y);
-    ctx.textAlign = 'left';
-    ctx.fillStyle = `rgba(${C.sonar},0.55)`;
-    ctx.fillText(r[1], W/2 + 12, y);
-  });
-
-  // warning line
-  ctx.textAlign = 'center';
-  ctx.font = `600 ${Math.min(12, W*0.026)}px ${FONT_M}`;
-  ctx.fillStyle = `rgba(${C.hunter},0.75)`;
-  ctx.fillText('The things down there are blind too. They hunt by sound.', W/2, cy + 168);
-
-  // start prompt
-  const p = 0.5 + 0.5 * Math.sin(t * 0.004);
-  ctx.font = `15px ${FONT_D}`;
-  ctx.fillStyle = `rgba(${C.white},${0.35 + 0.6 * p})`;
-  ctx.fillText('PRESS ENTER TO DIVE', W/2, cy + 224);
-
-  // best
-  if (best > 0) {
-    ctx.font = `600 11px ${FONT_M}`;
-    ctx.fillStyle = `rgba(${C.sonar},0.4)`;
-    ctx.fillText(`BEST SIGNAL ${best}   ·   DEEPEST ${String(bestDepth).padStart(2,'0')}`, W/2, H - 40);
-  }
-  // sound hint
-  ctx.font = `600 11px ${FONT_M}`;
-  ctx.fillStyle = `rgba(${C.white},0.3)`;
-  ctx.fillText('headphones on · lights off', W/2, H - 20);
-}
-
-function renderDead(t) {
-  const a = clamp(stateT / 1.2, 0, 1);
-  ctx.fillStyle = `rgba(3,5,10,${a * 0.72})`;
-  ctx.fillRect(0, 0, W, H);
-  if (stateT < 0.15) {
-    ctx.fillStyle = `rgba(${C.hunter},${(0.15 - stateT) * 2.4})`;
-    ctx.fillRect(0, 0, W, H);
-  }
-  if (stateT > 0.7) {
-    const fa = clamp((stateT - 0.7) / 0.6, 0, 1);
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = `${Math.min(44, W * 0.05)}px ${FONT_D}`;
-    ctx.shadowColor = `rgba(${C.hunter},${0.6 * fa})`;
-    ctx.shadowBlur = 20;
-    ctx.fillStyle = `rgba(${C.white},${fa * 0.95})`;
-    ctx.fillText('SIGNAL LOST', W/2, H * 0.4);
-    ctx.shadowBlur = 0;
-    ctx.font = `600 14px ${FONT_M}`;
-    ctx.fillStyle = `rgba(${C.sonar},${fa * 0.8})`;
-    ctx.fillText(`depth ${String(depth).padStart(2,'0')}   ·   signal ${score}`, W/2, H * 0.4 + 52);
-    if (score >= best && score > 0) {
-      ctx.fillStyle = `rgba(${C.core},${fa * 0.9})`;
-      ctx.fillText('new best signal', W/2, H * 0.4 + 80);
+// adaptive resolution: step pixel ratio down if frames run slow
+let perfAccum = 0, perfFrames = 0, perfChecked = 0;
+function perfCheck(dtMs) {
+  if (perfChecked >= 2) return;
+  perfAccum += dtMs; perfFrames++;
+  if (perfFrames >= 150) {
+    if (perfAccum / perfFrames > 21) {
+      const pr = Math.max(1, renderer.getPixelRatio() - 0.5);
+      renderer.setPixelRatio(pr);
+      composer.setPixelRatio(pr);
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      composer.setSize(window.innerWidth, window.innerHeight);
     }
-    if (stateT > 1.4) {
-      const p = 0.5 + 0.5 * Math.sin(t * 0.004);
-      ctx.font = `13px ${FONT_D}`;
-      ctx.fillStyle = `rgba(${C.white},${(0.3 + 0.6 * p) * fa})`;
-      ctx.fillText('ENTER — DIVE AGAIN', W/2, H * 0.4 + 132);
-    }
+    perfAccum = 0; perfFrames = 0; perfChecked++;
   }
 }
 
-function renderClear(t) {
-  const a = clamp(stateT / 0.5, 0, 1) * clamp((2.4 - stateT) / 0.5, 0, 1);
-  ctx.fillStyle = `rgba(3,5,10,${clamp(stateT / 0.5, 0, 1) * 0.5})`;
-  ctx.fillRect(0, 0, W, H);
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = `${Math.min(34, W * 0.04)}px ${FONT_D}`;
-  ctx.shadowColor = `rgba(${C.exit},${0.6 * a})`;
-  ctx.shadowBlur = 18;
-  ctx.fillStyle = `rgba(${C.white},${a * 0.95})`;
-  ctx.fillText(`DEPTH ${String(depth).padStart(2,'0')} CLEARED`, W/2, H * 0.42);
-  ctx.shadowBlur = 0;
-  ctx.font = `600 13px ${FONT_M}`;
-  ctx.fillStyle = `rgba(${C.exit},${a * 0.85})`;
-  ctx.fillText(`+${clearBonus} signal   ·   descending…`, W/2, H * 0.42 + 44);
-}
-
-// ---------- main loop ----------
 let last = performance.now();
 function frame(now) {
-  const dt = clamp((now - last) / 1000, 0, 0.05);
+  const dtMs = now - last;
+  const dt = clamp(dtMs / 1000, 0, 0.05);
   last = now;
   update(dt);
-  render(now);
+  syncScene(now);
+  composer.render();
+  perfCheck(dtMs);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
